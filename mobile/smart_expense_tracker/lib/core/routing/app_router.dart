@@ -17,6 +17,8 @@ import '../../features/authentication/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/reports/presentation/analytics_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../../features/transactions/presentation/transaction_form_screen.dart';
+import '../../features/transactions/domain/transaction.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 
@@ -62,6 +64,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => AccountFormScreen(accountId: state.pathParameters['id']),
       ),
       GoRoute(path: '/categories', builder: (_, __) => const CategoriesScreen()),
+      GoRoute(path: '/transactions/new', builder: (_, state) => TransactionFormScreen(
+        initialType: state.uri.queryParameters['type'] == 'Transfer' ? TransactionType.transfer : TransactionType.expense,
+      )),
       GoRoute(
         path: '/categories/new',
         builder: (_, state) => CategoryFormScreen(

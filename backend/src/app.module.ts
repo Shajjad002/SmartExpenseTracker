@@ -15,6 +15,7 @@ import { buildTypeOrmOptions } from './database/typeorm.config';
 import { HealthModule } from './health/health.module';
 import { MailModule } from './mail/mail.module';
 import { UsersModule } from './users/users.module';
+import { TransactionsModule } from './transactions/transactions.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AccountsModule,
     CategoriesModule,
+    TransactionsModule,
   ],
   // Order matters: throttle first, then authenticate (AuthModule registers its own JwtAuthGuard).
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

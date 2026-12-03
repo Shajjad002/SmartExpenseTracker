@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { DuplicateNameError, isUniqueViolation } from '../common/persistence-errors';
 import { LedgerEntryEntity } from '../transactions/ledger-entry.entity';
 import { AccountEntity } from './account.entity';
@@ -16,6 +16,7 @@ export class TypeOrmAccountRepository implements IAccountRepository {
   constructor(
     @InjectRepository(AccountEntity) private readonly accounts: Repository<AccountEntity>,
     @InjectRepository(LedgerEntryEntity) private readonly ledger: Repository<LedgerEntryEntity>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(data: NewAccount): Promise<AccountEntity> {
@@ -40,21 +41,32 @@ export class TypeOrmAccountRepository implements IAccountRepository {
 
   async update(userId: string, id: string, patch: AccountPatch, expectedRowVersion: number) {
     try {
-      const result = await this.accounts.update(
-        { id, userId, isDeleted: false, rowVersion: expectedRowVersion },
-        {
-          ...patch,
-          updatedAt: new Date(),
-          updatedBy: userId,
-          rowVersion: () => 'RowVersion + 1',
-        },
-      );
-      if (!result.affected) return null;
+      return await this.dataSource.transaction('SERIALIZABLE', async (manager) => {
+        // Posting locks this same account row before writing ledger entries. Locking here makes
+        // the "no activity" check and a currency/opening-balance change mutually exclusive.
+        const account = await manager.getRepository(AccountEntity).createQueryBuilder('a')
+          .setLock('pessimistic_write')
+          .where('a.id = :id AND a.userId = :userId AND a.isDeleted = 0 AND a.rowVersion = :expectedRowVersion',
+            { id, userId, expectedRowVersion }).getOne();
+        if (!account) return null;
+        if (patch.currencyCode !== undefined || patch.openingBalance !== undefined) {
+          const rows = await manager.query(
+            `SELECT CASE WHEN EXISTS (SELECT 1 FROM LedgerEntries WHERE UserId = @0 AND AccountId = @1)
+             OR EXISTS (SELECT 1 FROM Transactions WHERE UserId = @0 AND (AccountId = @1 OR DestinationAccountId = @1))
+             THEN 1 ELSE 0 END AS Used`, [userId, id]);
+          if (Number(rows[0]?.Used) === 1) return null;
+        }
+        const result = await manager.getRepository(AccountEntity).update(
+          { id, userId, isDeleted: false, rowVersion: expectedRowVersion },
+          { ...patch, updatedAt: new Date(), updatedBy: userId, rowVersion: () => 'RowVersion + 1' },
+        );
+        if (!result.affected) return null;
+        return manager.getRepository(AccountEntity).findOne({ where: { id, userId, isDeleted: false } });
+      });
     } catch (e) {
       if (isUniqueViolation(e)) throw new DuplicateNameError();
       throw e;
     }
-    return this.findOwned(userId, id);
   }
 
   async hasActivity(userId: string, id: string): Promise<boolean> {

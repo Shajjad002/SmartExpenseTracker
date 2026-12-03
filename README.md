@@ -18,6 +18,7 @@ Prerequisites: Node 20+ (22 recommended), Docker (for SQL Server) or an existing
 ```bash
 # 1. SQL Server + API in containers
 cp .env.compose.example .env        # set DB_PASSWORD and JWT_ACCESS_SECRET
+# PowerShell equivalent: Copy-Item .env.compose.example .env
 docker compose up --build           # API on http://localhost:3000, Swagger at /api/docs
 
 # ...or run the API locally against your own SQL Server
