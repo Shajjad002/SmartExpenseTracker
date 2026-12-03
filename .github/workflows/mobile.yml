@@ -1,0 +1,21 @@
+name: Mobile CI
+on:
+  push: { branches: [main, develop], paths: ["mobile/**", ".github/workflows/mobile.yml"] }
+  pull_request: { paths: ["mobile/**", ".github/workflows/mobile.yml"] }
+defaults:
+  run: { working-directory: mobile/smart_expense_tracker }
+jobs:
+  analyze-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+  # iOS compile check needs macOS runners (billed at a higher rate); enable once the Xcode project exists.
+  # build-ios:
+  #   runs-on: macos-latest
+  #   steps: [ ... flutter build ios --no-codesign ... ]
