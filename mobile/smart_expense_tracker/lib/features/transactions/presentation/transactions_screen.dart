@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../dashboard/data/mock_data.dart';
-import '../../dashboard/presentation/widgets/ui_kit.dart';
+import '../domain/transaction.dart';
+import 'transaction_controller.dart';
 
-enum _Filter { all, income, expense }
+enum _Filter { all, income, expense, transfer }
 
-class TransactionsScreen extends StatefulWidget {
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final _search = TextEditingController();
   _Filter _filter = _Filter.all;
 
@@ -25,19 +26,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     super.dispose();
   }
 
-  List<MockTx> get _visible {
-    final q = _search.text.trim().toLowerCase();
-    return mockTransactions.where((t) {
-      if (_filter == _Filter.income && !t.isIncome) return false;
-      if (_filter == _Filter.expense && t.isIncome) return false;
-      return q.isEmpty || t.title.toLowerCase().contains(q) || t.category.name.toLowerCase().contains(q);
-    }).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final items = _visible;
-    final totalExpenses = items.where((t) => !t.isIncome).fold<int>(0, (a, t) => a + t.amountMinor.abs());
+    final txState = ref.watch(transactionsProvider);
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
@@ -47,7 +38,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
         title: const Text('Transactions', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [IconButton(onPressed: () {}, tooltip: 'Filters', icon: const Icon(Icons.tune))],
+        actions: [IconButton(onPressed: () => ref.invalidate(transactionsProvider), tooltip: 'Refresh', icon: const Icon(Icons.refresh))],
       ),
       body: Column(
         children: [
@@ -73,7 +64,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 10),
                     child: ChoiceChip(
-                      label: Text(const {_Filter.all: 'All', _Filter.income: 'Income', _Filter.expense: 'Expense'}[f]!),
+                      label: Text(const {_Filter.all: 'All', _Filter.income: 'Income', _Filter.expense: 'Expense', _Filter.transfer: 'Transfer'}[f]!),
                       selected: _filter == f,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _filter = f),
@@ -84,35 +75,44 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       labelStyle: TextStyle(color: _filter == f ? Colors.white : AppColors.ink, fontWeight: FontWeight.w600),
                     ),
                   ),
-                const Chip(label: Text('This Month ⌄'), backgroundColor: Colors.white, side: BorderSide.none, shape: StadiumBorder()),
               ],
             ),
           ),
           const SizedBox(height: 8),
-          Expanded(
-            child: items.isEmpty
+          Expanded(child: txState.when(
+            loading: () => const LoadingView(),
+            error: (_, __) => const ErrorView(message: 'Could not load transactions.'),
+            data: (all) {
+              final q = _search.text.trim().toLowerCase();
+              final items = all.where((t) =>
+                (_filter == _Filter.all || (_filter == _Filter.income && t.type == TransactionType.income) || (_filter == _Filter.expense && t.type == TransactionType.expense) || (_filter == _Filter.transfer && t.type == TransactionType.transfer)) &&
+                (q.isEmpty || (t.description ?? '').toLowerCase().contains(q))
+              ).toList();
+              return Column(children: [
+                Expanded(child: items.isEmpty
                 ? const EmptyView(icon: Icons.receipt_long_outlined, title: 'No transactions found', message: 'Try a different search or filter.')
                 : ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: items.length,
                     separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFE6E2F8)),
-                    itemBuilder: (_, i) => TransactionTile(tx: items[i], subtitle: formatDateTime(items[i].when), colorExpense: true),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: SoftCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  const Icon(Icons.bar_chart_rounded, color: AppColors.primary),
-                  const SizedBox(width: 10),
-                  const Expanded(child: Text('Total Expenses', style: TextStyle(fontWeight: FontWeight.w600))),
-                  Text(formatMoney(totalExpenses), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                ],
-              ),
-            ),
-          ),
+                    itemBuilder: (context, i) {
+                      final tx = items[i];
+                      final signed = tx.type == TransactionType.income ? tx.amountMinor : -tx.amountMinor;
+                      return ListTile(
+                        leading: CircleAvatar(child: Icon(tx.type == TransactionType.income ? Icons.south_west : tx.type == TransactionType.transfer ? Icons.swap_horiz : Icons.north_east)),
+                        title: Text(tx.description?.isNotEmpty == true ? tx.description! : tx.type.label),
+                        subtitle: Text('${tx.type.label} • ${formatDateTime(tx.date)}${tx.status == 'Voided' ? ' • Voided' : ''}'),
+                        trailing: Text(formatAccountMoney(signed, tx.currencyCode, showSign: true)),
+                        onLongPress: tx.status == 'Posted' ? () async {
+                          final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Void transaction?'), content: const Text('A reversal will be added to the ledger.'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Void'))]));
+                          if (confirm == true && context.mounted) { await ref.read(transactionsProvider.notifier).voidTransaction(tx.id); }
+                        } : null,
+                      );
+                    },
+                  )),
+              ]);
+            },
+          )),
         ],
       ),
     );
