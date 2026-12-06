@@ -54,7 +54,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     final original = _original;
     await _run(() async {
       if (original != null) {
-        await notifier.update(original.id, name: _name.text.trim(), icon: _icon, color: _color);
+        await notifier.updateCategory(original.id, name: _name.text.trim(), icon: _icon, color: _color);
       } else {
         await notifier.create(name: _name.text.trim(), type: _type, icon: _icon, color: _color);
       }
