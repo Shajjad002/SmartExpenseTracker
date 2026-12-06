@@ -41,7 +41,7 @@ class CategoriesNotifier extends AsyncNotifier<List<Category>> {
     return created;
   }
 
-  Future<Category> update(String id, {String? name, String? icon, String? color}) async {
+  Future<Category> updateCategory(String id, {String? name, String? icon, String? color}) async {
     final updated = await _repo.update(id, name: name, icon: icon, color: color);
     ref.invalidateSelf();
     return updated;

@@ -13,7 +13,7 @@ enum _Filter { all, income, expense, transfer }
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
   @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {

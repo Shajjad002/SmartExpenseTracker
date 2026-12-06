@@ -47,7 +47,7 @@ class AccountsNotifier extends AsyncNotifier<List<Account>> {
     return created;
   }
 
-  Future<Account> update(
+  Future<Account> updateAccount(
     String id, {
     required int rowVersion,
     String? name,

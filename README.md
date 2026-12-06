@@ -8,6 +8,7 @@ backend/    NestJS API (auth, users, accounts, categories, health; entities for 
 mobile/     Flutter app (smart_expense_tracker/)
 database/   DB notes (migrations live in backend/src/database/migrations)
 docs/       API spec, ADRs, status
+web-admin/  Responsive Vue admin console (demo data; admin API planned)
 .github/    CI workflows
 ```
 
@@ -51,6 +52,21 @@ flutter test
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1   # Android emulator
 # iOS simulator: --dart-define=API_BASE_URL=http://localhost:3000/api/v1
 ```
+
+## Quick start (web admin)
+
+Prerequisites: Node 20.19+ or 22.12+ (Vite 8 requirement).
+
+```powershell
+cd web-admin
+npm install
+Copy-Item .env.example .env
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Keep this terminal open while using the app, then open http://localhost:5173/ in a browser on the same computer. If the page times out, check that the terminal still shows Vite as ready; restart the command if that process has stopped.
+
+The admin console currently uses clearly labeled sample metrics. The NestJS `/api/v1/admin` endpoints, separate admin authentication, and server-side RBAC are planned backend work and are not available yet.
 
 ## Conventions
 See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit `.env`, keystores, or Firebase config files.
