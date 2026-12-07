@@ -24,7 +24,7 @@ docker compose up --build           # API on http://localhost:3001, Swagger at /
 
 # ...or run the API locally against your own SQL Server
 cd backend
-cp .env.example .env                # edit DB_* and JWT_ACCESS_SECRET
+cp .env.example .env                # edit DB_*, JWT_ACCESS_SECRET, and ADMIN_EMAILS
 npm ci
 npm run db:create                   # creates SmartExpenseTrackerDB if missing
 npm run migration:run               # schema + system categories

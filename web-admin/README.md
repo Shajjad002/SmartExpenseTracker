@@ -20,9 +20,9 @@ Set `VITE_API_BASE_URL` in `.env` to the NestJS API base URL (default `http://lo
 
 The responsive dashboard, navigation, user directory, privacy-limited profile preview, aggregate reporting views, and interactive controls currently use labeled demo data. The existing backend does not expose `/api/v1/admin` endpoints or a separate admin authentication/RBAC policy yet. Do not treat the preview as a live production admin console. `src/services/api.ts` centralizes the API base URL and planned route names for integration after those server contracts are implemented.
 
-The login page calls `POST /api/v1/auth/login`. The current API authenticates regular user accounts and does not return an administrator role; a successful regular user login therefore does not unlock the admin dashboard. The page explains this and closes the user session. A dedicated admin authentication and role policy is still needed. **Explore the demo dashboard** opens the sample-data preview only; it does not create an authenticated admin session.
+The login page calls `POST /api/v1/auth/login`. To grant admin access to an already registered account, configure its email in the backend `ADMIN_EMAILS` setting and restart the API. Public registration always creates a regular user account. **Explore the demo dashboard** opens the sample-data preview only; it does not create an authenticated admin session.
 
-The sign-up link uses the existing `POST /api/v1/auth/register` endpoint to create a regular Smart Expense Tracker user. It does not create an administrator or grant access to the admin dashboard; admin accounts need a separate invitation/provisioning flow.
+The sign-up page uses the existing `POST /api/v1/auth/register` endpoint to create a regular Smart Expense Tracker user. It does not grant access to the admin dashboard. Admin status is controlled by the server-side `ADMIN_EMAILS` allowlist.
 
 ## Page components
 
