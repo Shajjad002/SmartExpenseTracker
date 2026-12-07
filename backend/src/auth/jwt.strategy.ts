@@ -18,7 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: { sub: string; email: string }): AuthUser {
-    return { userId: payload.sub, email: payload.email };
+  validate(payload: { sub: string; email: string; role?: 'admin' | 'user' }): AuthUser {
+    return { userId: payload.sub, email: payload.email, role: payload.role === 'admin' ? 'admin' : 'user' };
   }
 }

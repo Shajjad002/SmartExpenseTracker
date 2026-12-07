@@ -34,7 +34,7 @@ export interface AuthResult {
   refreshToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
-  user: { id: string; fullName: string; email: string; emailVerified: boolean };
+  user: { id: string; fullName: string; email: string; emailVerified: boolean; role: 'admin' | 'user' };
 }
 
 const INVALID_CREDENTIALS = 'Invalid email or password.';
@@ -45,6 +45,7 @@ const INVALID_TOKEN = 'The link is invalid or has expired.';
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly cfg: AppConfig['auth'];
+  private readonly adminEmails: string[];
   private readonly appBaseUrl: string;
   private dummyHash?: string;
 
@@ -57,6 +58,7 @@ export class AuthService {
     @Inject(MAIL_SERVICE) private readonly mail: IMailService,
   ) {
     this.cfg = config.getOrThrow<AppConfig['auth']>('auth');
+    this.adminEmails = config.get<AppConfig['adminEmails']>('adminEmails') ?? [];
     this.appBaseUrl = config.get<string>('appBaseUrl') ?? '';
   }
 
@@ -81,7 +83,7 @@ export class AuthService {
       throw e;
     }
     await this.sendEmailVerification(user);
-    return this.issueTokens(user, ctx);
+    return this.issueTokens(user, ctx, undefined, false);
   }
 
   async login(dto: LoginDto, ctx: RequestContext): Promise<AuthResult> {
@@ -173,8 +175,10 @@ export class AuthService {
     user: UserEntity,
     ctx: RequestContext,
     familyId: string = randomUUID(),
+    allowAdmin = true,
   ): Promise<AuthResult> {
-    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email });
+    const role = allowAdmin && this.adminEmails.includes(normalizeEmail(user.email)) ? 'admin' : 'user';
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role });
     const refreshToken = generateToken();
     await this.refreshTokens.create({
       userId: user.id,
@@ -194,6 +198,7 @@ export class AuthService {
         fullName: user.fullName,
         email: user.email,
         emailVerified: !!user.emailVerifiedAt,
+        role,
       },
     };
   }

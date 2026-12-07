@@ -16,6 +16,10 @@ const configuration = () => {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    adminEmails: (process.env.ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
     dbType,
     mongodb: {
       uri: process.env.MONGODB_URI ?? '',
