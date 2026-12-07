@@ -18,7 +18,7 @@ async function bootstrap() {
   app.set('trust proxy', 1); // correct client IP behind a load balancer for rate limiting
   app.use(helmet());
   const origins = config.get<AppConfig['corsOrigins']>('corsOrigins') ?? [];
-  app.enableCors({ origin: origins.length ? origins : false });
+  app.enableCors({ origin: origins.length ? origins : false, credentials: true });
   configureApp(app);
   app.enableShutdownHooks();
 

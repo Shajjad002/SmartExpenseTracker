@@ -10,7 +10,19 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
   if (nodeEnv === 'production' && secret.startsWith('change-me'))
     errors.push('JWT_ACCESS_SECRET must not use the example value in production');
 
-  if (nodeEnv !== 'test' && !env.DB_PASSWORD) errors.push('DB_PASSWORD is required');
+  const dbType = ((env.DB_TYPE as string) ?? 'mssql').toLowerCase();
+  if (!['mssql', 'mongodb'].includes(dbType)) errors.push('DB_TYPE must be mssql|mongodb');
+
+  if (nodeEnv !== 'test') {
+    if (dbType === 'mongodb') {
+      const uri = (env.MONGODB_URI as string) ?? '';
+      if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
+        errors.push('MONGODB_URI must be a valid mongodb:// or mongodb+srv:// URI');
+      }
+    } else if (!env.DB_PASSWORD) {
+      errors.push('DB_PASSWORD is required');
+    }
+  }
   for (const key of [
     'PORT',
     'DB_PORT',

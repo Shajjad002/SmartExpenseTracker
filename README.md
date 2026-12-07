@@ -20,7 +20,7 @@ Prerequisites: Node 20+ (22 recommended), Docker (for SQL Server) or an existing
 # 1. SQL Server + API in containers
 cp .env.compose.example .env        # set DB_PASSWORD and JWT_ACCESS_SECRET
 # PowerShell equivalent: Copy-Item .env.compose.example .env
-docker compose up --build           # API on http://localhost:3000, Swagger at /api/docs
+docker compose up --build           # API on http://localhost:3001, Swagger at /api/docs
 
 # ...or run the API locally against your own SQL Server
 cd backend
@@ -28,7 +28,7 @@ cp .env.example .env                # edit DB_* and JWT_ACCESS_SECRET
 npm ci
 npm run db:create                   # creates SmartExpenseTrackerDB if missing
 npm run migration:run               # schema + system categories
-npm run start:dev
+npm run start:dev                   # API on http://localhost:3001
 ```
 
 Checks: `GET /api/health` (liveness) · `GET /api/health/ready` (database) · Swagger UI `/api/docs` (non-production only).
