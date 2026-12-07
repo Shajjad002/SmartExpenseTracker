@@ -1,9 +1,8 @@
 import axios from 'axios'
 
-/** Admin API client. Admin endpoints are implemented server-side in a later backend milestone. */
+/** Shared API client for account authentication and planned admin endpoints. */
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1',
-  withCredentials: true,
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001/api/v1',
   headers: { 'Content-Type': 'application/json' },
 })
 

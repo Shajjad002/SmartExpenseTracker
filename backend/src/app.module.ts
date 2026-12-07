@@ -1,7 +1,9 @@
+import 'dotenv/config';
 import { randomUUID } from 'crypto';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
@@ -14,8 +16,25 @@ import { PersistenceModule } from './database/persistence.module';
 import { buildTypeOrmOptions } from './database/typeorm.config';
 import { HealthModule } from './health/health.module';
 import { MailModule } from './mail/mail.module';
-import { UsersModule } from './users/users.module';
 import { TransactionsModule } from './transactions/transactions.module';
+import { UsersModule } from './users/users.module';
+
+function databaseModule() {
+  if ((process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb') {
+    return MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const mongo = config.getOrThrow<AppConfig['mongodb']>('mongodb');
+        return { uri: mongo.uri, dbName: mongo.dbName };
+      },
+    });
+  }
+  return TypeOrmModule.forRootAsync({
+    inject: [ConfigService],
+    useFactory: (config: ConfigService) =>
+      buildTypeOrmOptions(config.getOrThrow<AppConfig['db']>('db')),
+  });
+}
 
 @Module({
   imports: [
@@ -33,12 +52,8 @@ import { TransactionsModule } from './transactions/transactions.module';
       },
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
-        buildTypeOrmOptions(config.getOrThrow<AppConfig['db']>('db')),
-    }),
-    PersistenceModule,
+    databaseModule(),
+    PersistenceModule.register(),
     MailModule,
     HealthModule,
     AuthModule,
