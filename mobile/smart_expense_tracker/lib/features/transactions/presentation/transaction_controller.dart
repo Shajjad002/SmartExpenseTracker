@@ -15,6 +15,10 @@ class TransactionsNotifier extends AsyncNotifier<List<FinancialTransaction>> {
     final transaction = await ref.read(transactionRepositoryProvider).create(data);
     ref.invalidateSelf(); return transaction;
   }
+  Future<FinancialTransaction> updateTransaction(String id, Map<String, dynamic> data) async {
+    final transaction = await ref.read(transactionRepositoryProvider).update(id, data);
+    ref.invalidateSelf(); return transaction;
+  }
   Future<void> voidTransaction(String id) async {
     await ref.read(transactionRepositoryProvider).voidTransaction(id); ref.invalidateSelf();
   }

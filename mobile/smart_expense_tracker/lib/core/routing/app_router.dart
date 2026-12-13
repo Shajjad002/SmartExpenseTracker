@@ -67,6 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/transactions/new', builder: (_, state) => TransactionFormScreen(
         initialType: state.uri.queryParameters['type'] == 'Transfer' ? TransactionType.transfer : TransactionType.expense,
       )),
+      GoRoute(path: '/transactions/:id/edit', builder: (_, state) => TransactionFormScreen(transaction: state.extra as FinancialTransaction)),
       GoRoute(
         path: '/categories/new',
         builder: (_, state) => CategoryFormScreen(
