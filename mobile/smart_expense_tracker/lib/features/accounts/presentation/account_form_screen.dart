@@ -60,7 +60,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       if (original != null) {
         // Send currency / opening balance only when they changed: the server refuses to change
         // them once the account has transactions.
-        await notifier.update(
+        await notifier.updateAccount(
           original.id,
           rowVersion: original.rowVersion,
           name: _name.text.trim(),

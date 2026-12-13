@@ -19,12 +19,10 @@ class MainShell extends StatelessWidget {
 
   void _add(BuildContext context) => showModalBottomSheet<void>(
         context: context,
-        builder: (_) => const SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('Adding income, expenses and transfers arrives in Sprint 4.'),
-          ),
-        ),
+        builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.add_card), title: const Text('Add income or expense'), onTap: () { Navigator.pop(context); context.push('/transactions/new'); }),
+          ListTile(leading: const Icon(Icons.swap_horiz), title: const Text('Transfer between accounts'), onTap: () { Navigator.pop(context); context.push('/transactions/new?type=Transfer'); }),
+        ]))),
       );
 
   @override

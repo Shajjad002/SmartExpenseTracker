@@ -1,6 +1,12 @@
-import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
+import { Controller, Get, Optional, VERSION_NEUTRAL } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
-import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
+import {
+  HealthCheck,
+  HealthCheckService,
+  MongooseHealthIndicator,
+  TypeOrmHealthIndicator,
+} from '@nestjs/terminus';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../common/public.decorator';
 
@@ -11,7 +17,9 @@ import { Public } from '../common/public.decorator';
 export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
-    private readonly db: TypeOrmHealthIndicator,
+    private readonly config: ConfigService,
+    @Optional() private readonly typeormDb?: TypeOrmHealthIndicator,
+    @Optional() private readonly mongoDb?: MongooseHealthIndicator,
   ) {}
 
   /** Liveness: process is up (no dependencies checked). */
@@ -24,6 +32,10 @@ export class HealthController {
   @Get('ready')
   @HealthCheck()
   ready() {
-    return this.health.check([() => this.db.pingCheck('database', { timeout: 3000 })]);
+    const dbType = this.config.get<string>('dbType') ?? 'mssql';
+    if (dbType === 'mongodb' && this.mongoDb) {
+      return this.health.check([() => this.mongoDb!.pingCheck('database', { timeout: 3000 })]);
+    }
+    return this.health.check([() => this.typeormDb!.pingCheck('database', { timeout: 3000 })]);
   }
 }
