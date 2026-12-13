@@ -103,6 +103,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         title: Text(tx.description?.isNotEmpty == true ? tx.description! : tx.type.label),
                         subtitle: Text('${tx.type.label} • ${formatDateTime(tx.date)}${tx.status == 'Voided' ? ' • Voided' : ''}'),
                         trailing: Text(formatAccountMoney(signed, tx.currencyCode, showSign: true)),
+                        onTap: tx.status == 'Posted' ? () => context.push('/transactions/${tx.id}/edit', extra: tx) : null,
                         onLongPress: tx.status == 'Posted' ? () async {
                           final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Void transaction?'), content: const Text('A reversal will be added to the ledger.'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Void'))]));
                           if (confirm == true && context.mounted) { await ref.read(transactionsProvider.notifier).voidTransaction(tx.id); }

@@ -28,4 +28,11 @@ class TransactionRepository {
     try { await _api.dio.post<void>('/transactions/$id/void'); }
     on DioException catch (error) { throw AppException.fromDio(error); }
   }
+
+  Future<FinancialTransaction> update(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _api.dio.patch<Map<String, dynamic>>('/transactions/$id', data: data);
+      return FinancialTransaction.fromJson(response.data!);
+    } on DioException catch (error) { throw AppException.fromDio(error); }
+  }
 }

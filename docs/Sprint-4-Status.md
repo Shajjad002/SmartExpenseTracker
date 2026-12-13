@@ -16,7 +16,8 @@
 
 - Receipt upload metadata and binary storage are not wired because this repository has no configured storage provider or upload contract. The API currently accepts no client-controlled file path or storage key.
 - Cross-currency transfer accounting is supported by the backend when the client supplies destination amount and exchange rate. The current mobile transfer form only permits same-currency transfers; it does not guess exchange rates.
-- The mobile app has a void flow but does not yet expose transaction editing or receipt attachment UI.
+- Mobile transaction editing is available for posted transactions and sends the current row version for optimistic concurrency.
+- Receipt attachment remains deferred until a storage provider and upload contract are selected. The API does not accept client-controlled storage paths.
 
 ## Local verification
 
