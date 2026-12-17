@@ -13,6 +13,7 @@ import '../../features/authentication/presentation/login_screen.dart';
 import '../../features/authentication/presentation/onboarding_screen.dart';
 import '../../features/authentication/presentation/register_screen.dart';
 import '../../features/authentication/presentation/reset_password_screen.dart';
+import '../../features/authentication/presentation/verify_email_screen.dart';
 import '../../features/authentication/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/reports/presentation/analytics_screen.dart';
@@ -22,7 +23,14 @@ import '../../features/transactions/domain/transaction.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 
-const _publicRoutes = {'/onboarding', '/login', '/register', '/forgot-password', '/reset-password'};
+const _publicRoutes = {
+  '/onboarding',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email'
+};
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Re-evaluate redirects whenever auth state changes.
@@ -41,33 +49,57 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AuthStatus.unknown:
           return location == '/splash' ? null : '/splash';
         case AuthStatus.unauthenticated:
-          if (location == '/splash') return auth.onboardingSeen ? '/login' : '/onboarding';
+          if (location == '/splash') {
+            return auth.onboardingSeen ? '/login' : '/onboarding';
+          }
           return _publicRoutes.contains(location) ? null : '/login';
         case AuthStatus.authenticated:
-          return (location == '/splash' || _publicRoutes.contains(location)) ? '/home' : null;
+          return (location == '/splash' ||
+                  (_publicRoutes.contains(location) &&
+                      location != '/verify-email'))
+              ? '/home'
+              : null;
       }
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(
+          path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(
+          path: '/forgot-password',
+          builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(
+          path: '/verify-email',
+          builder: (_, state) => VerifyEmailScreen(
+              initialToken: state.uri.queryParameters['token'])),
       GoRoute(
         path: '/reset-password',
-        builder: (_, state) => ResetPasswordScreen(initialToken: state.uri.queryParameters['token']),
+        builder: (_, state) => ResetPasswordScreen(
+            initialToken: state.uri.queryParameters['token']),
       ),
       // Full-screen management routes (outside the bottom-bar shell). Still behind the auth redirect.
-      GoRoute(path: '/accounts/new', builder: (_, __) => const AccountFormScreen()),
+      GoRoute(
+          path: '/accounts/new', builder: (_, __) => const AccountFormScreen()),
       GoRoute(
         path: '/accounts/:id/edit',
-        builder: (_, state) => AccountFormScreen(accountId: state.pathParameters['id']),
+        builder: (_, state) =>
+            AccountFormScreen(accountId: state.pathParameters['id']),
       ),
-      GoRoute(path: '/categories', builder: (_, __) => const CategoriesScreen()),
-      GoRoute(path: '/transactions/new', builder: (_, state) => TransactionFormScreen(
-        initialType: state.uri.queryParameters['type'] == 'Transfer' ? TransactionType.transfer : TransactionType.expense,
-      )),
-      GoRoute(path: '/transactions/:id/edit', builder: (_, state) => TransactionFormScreen(transaction: state.extra as FinancialTransaction)),
+      GoRoute(
+          path: '/categories', builder: (_, __) => const CategoriesScreen()),
+      GoRoute(
+          path: '/transactions/new',
+          builder: (_, state) => TransactionFormScreen(
+                initialType: state.uri.queryParameters['type'] == 'Transfer'
+                    ? TransactionType.transfer
+                    : TransactionType.expense,
+              )),
+      GoRoute(
+          path: '/transactions/:id/edit',
+          builder: (_, state) => TransactionFormScreen(
+              transaction: state.extra as FinancialTransaction)),
       GoRoute(
         path: '/categories/new',
         builder: (_, state) => CategoryFormScreen(
@@ -78,7 +110,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/categories/:id/edit',
-        builder: (_, state) => CategoryFormScreen(categoryId: state.pathParameters['id']),
+        builder: (_, state) =>
+            CategoryFormScreen(categoryId: state.pathParameters['id']),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(shell: shell),
@@ -90,14 +123,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/analytics',
               builder: (_, __) => const AnalyticsScreen(),
-              routes: [GoRoute(path: 'transactions', builder: (_, __) => const TransactionsScreen())],
+              routes: [
+                GoRoute(
+                    path: 'transactions',
+                    builder: (_, __) => const TransactionsScreen())
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/accounts', builder: (_, __) => const AccountsScreen()),
+            GoRoute(
+                path: '/accounts', builder: (_, __) => const AccountsScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/settings', builder: (_, __) => const ProfileScreen()),
+            GoRoute(
+                path: '/settings', builder: (_, __) => const ProfileScreen()),
           ]),
         ],
       ),

@@ -33,8 +33,8 @@ Legend: ✅ done and verified here · 🟡 done, needs verification on your mach
 | Splash, onboarding, login, register, forgot/reset password, secure token storage, auth routing | 🟡 |
 
 ## Known gaps / decisions for you
-1. **Email delivery:** `ConsoleMailService` only logs links (dev). Implement `IMailService` with SMTP/SES/SendGrid before beta.
-2. **Deep links** for the emailed reset/verify URLs are not configured (needs final bundle IDs / domain); the reset screen accepts a pasted code meanwhile. There is no verify-email screen yet.
+1. **Email delivery:** SendGrid adapter is implemented. Configure `MAIL_PROVIDER=sendgrid`, verified `MAIL_FROM`, and `SENDGRID_API_KEY`; local development can continue using console links.
+2. **Verification flow:** mobile verification and resend screens plus the `smartexpensetracker://auth` scheme are implemented. Set `AUTH_LINK_BASE_URL` to that scheme or a verified app-link domain and validate links on Android/iOS.
 3. **Access tokens are stateless:** a deactivated user keeps access until the token expires (≤15 min); refresh is blocked immediately.
 4. `npm audit` reports advisories in transitive dependencies; review before production (CI runs it as non-blocking).
 5. Biometric unlock is optional in the plan and deferred.

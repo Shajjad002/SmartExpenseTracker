@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, QueryFilter, Types } from 'mongoose';
 import type { AccountEntity } from '../../accounts/account.entity';
@@ -96,7 +101,10 @@ export class MongoTransactionRepository implements ITransactionRepository {
     const oid = toObjectId(id);
     if (!uid || !oid) throw new NotFoundException('Transaction not found.');
 
-    const doc = await this.transactions.findOne({ _id: oid, userId: uid, isDeleted: false }).lean().exec();
+    const doc = await this.transactions
+      .findOne({ _id: oid, userId: uid, isDeleted: false })
+      .lean()
+      .exec();
     if (!doc) throw new NotFoundException('Transaction not found.');
 
     const entries = await this.ledger
@@ -144,11 +152,7 @@ export class MongoTransactionRepository implements ITransactionRepository {
     }
   }
 
-  async update(
-    userId: string,
-    id: string,
-    dto: UpdateTransactionDto,
-  ): Promise<UpdatedTransaction> {
+  async update(userId: string, id: string, dto: UpdateTransactionDto): Promise<UpdatedTransaction> {
     const uid = toObjectId(userId);
     const oid = toObjectId(id);
     if (!uid || !oid) throw new NotFoundException('Transaction not found.');
@@ -180,8 +184,24 @@ export class MongoTransactionRepository implements ITransactionRepository {
 
         const voided = await this.transactions
           .findOneAndUpdate(
-            { _id: oid, userId: uid, isDeleted: false, status: 'Posted', rowVersion: current.rowVersion },
-            { $set: { status: 'Voided', updatedAt: new Date(), updatedBy: uid }, $inc: { rowVersion: 1 } },
+            {
+              _id: oid,
+              userId: uid,
+              isDeleted: false,
+              status: 'Posted',
+              rowVersion: current.rowVersion,
+            },
+            {
+              $set: {
+                status: 'Voided',
+                updatedAt: new Date(),
+                updatedBy: uid,
+                receiptStorageKey: null,
+                receiptContentType: null,
+                receiptFileName: null,
+              },
+              $inc: { rowVersion: 1 },
+            },
             { new: true, session },
           )
           .lean()
@@ -191,7 +211,28 @@ export class MongoTransactionRepository implements ITransactionRepository {
         }
 
         const { rowVersion: _version, idempotencyKey: _key, ...replacement } = dto;
-        const created = await this.createWithin(session, uid, replacement);
+        let created = await this.createWithin(session, uid, replacement);
+        if (current.receiptStorageKey) {
+          await this.transactions
+            .updateOne(
+              { _id: toObjectId(created.id), userId: uid },
+              {
+                $set: {
+                  receiptStorageKey: current.receiptStorageKey,
+                  receiptContentType: current.receiptContentType,
+                  receiptFileName: current.receiptFileName,
+                },
+              },
+              { session },
+            )
+            .exec();
+          created = {
+            ...created,
+            receiptStorageKey: current.receiptStorageKey,
+            receiptContentType: current.receiptContentType,
+            receiptFileName: current.receiptFileName,
+          };
+        }
         result = { ...created, supersedesTransactionId: id };
       });
       return result!;
@@ -230,8 +271,17 @@ export class MongoTransactionRepository implements ITransactionRepository {
 
         const updated = await this.transactions
           .findOneAndUpdate(
-            { _id: oid, userId: uid, isDeleted: false, status: 'Posted', rowVersion: tx.rowVersion },
-            { $set: { status: 'Voided', updatedAt: new Date(), updatedBy: uid }, $inc: { rowVersion: 1 } },
+            {
+              _id: oid,
+              userId: uid,
+              isDeleted: false,
+              status: 'Posted',
+              rowVersion: tx.rowVersion,
+            },
+            {
+              $set: { status: 'Voided', updatedAt: new Date(), updatedBy: uid },
+              $inc: { rowVersion: 1 },
+            },
             { new: true, session },
           )
           .lean()
@@ -245,6 +295,43 @@ export class MongoTransactionRepository implements ITransactionRepository {
     } finally {
       await session.endSession();
     }
+  }
+
+  async attachReceipt(
+    userId: string,
+    id: string,
+    receipt: { storageKey: string; contentType: string; fileName: string },
+  ): Promise<TransactionEntity> {
+    const uid = toObjectId(userId);
+    const tid = toObjectId(id);
+    if (!uid || !tid) throw new NotFoundException('Transaction not found.');
+    const updated = await this.transactions
+      .findOneAndUpdate(
+        { _id: tid, userId: uid, isDeleted: false, status: 'Posted' },
+        {
+          $set: {
+            receiptStorageKey: receipt.storageKey,
+            receiptContentType: receipt.contentType,
+            receiptFileName: receipt.fileName,
+            updatedAt: new Date(),
+            updatedBy: uid,
+          },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    if (updated) return toTransaction(updated);
+    const existing = await this.transactions
+      .findOne({ _id: tid, userId: uid, isDeleted: false })
+      .lean()
+      .exec();
+    if (!existing) throw new NotFoundException('Transaction not found.');
+    throw new ConflictException('Receipts can only be attached to posted transactions.');
+  }
+
+  countAllForAdmin() {
+    return this.transactions.countDocuments({ isDeleted: false }).exec();
   }
 
   private async createWithin(

@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { AccountEntity } from '../accounts/account.entity';
 import { CategoryEntity } from '../categories/category.entity';
@@ -8,7 +13,11 @@ import { LedgerEntryEntity } from './ledger-entry.entity';
 import { TransactionEntity } from './transaction.entity';
 import { ITransactionRepository } from './transaction.repository';
 import { assertTransaction } from './transaction.rules';
-import { CreateTransactionDto, ListTransactionsQuery, UpdateTransactionDto } from './transactions.dto';
+import {
+  CreateTransactionDto,
+  ListTransactionsQuery,
+  UpdateTransactionDto,
+} from './transactions.dto';
 
 @Injectable()
 export class TypeOrmTransactionRepository implements ITransactionRepository {
@@ -19,20 +28,23 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
       .getRepository(TransactionEntity)
       .createQueryBuilder('t')
       .where('t.userId = :userId AND t.isDeleted = 0', { userId });
-    if (query.transactionType) qb.andWhere('t.transactionType = :type', { type: query.transactionType });
+    if (query.transactionType)
+      qb.andWhere('t.transactionType = :type', { type: query.transactionType });
     if (query.accountId) {
       qb.andWhere('(t.accountId = :accountId OR t.destinationAccountId = :accountId)', {
         accountId: query.accountId,
       });
     }
-    if (query.categoryId) qb.andWhere('t.categoryId = :categoryId', { categoryId: query.categoryId });
+    if (query.categoryId)
+      qb.andWhere('t.categoryId = :categoryId', { categoryId: query.categoryId });
     if (query.search) {
       qb.andWhere('(t.description LIKE :search OR t.referenceNumber LIKE :search)', {
         search: `%${query.search}%`,
       });
     }
     if (query.from) qb.andWhere('t.transactionDate >= :from', { from: new Date(query.from) });
-    if (query.to) qb.andWhere('t.transactionDate < DATEADD(day, 1, :to)', { to: new Date(query.to) });
+    if (query.to)
+      qb.andWhere('t.transactionDate < DATEADD(day, 1, :to)', { to: new Date(query.to) });
     const [items, total] = await qb
       .orderBy('t.transactionDate', 'DESC')
       .addOrderBy('t.id', 'DESC')
@@ -84,7 +96,8 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
         .where('t.id = :id AND t.userId = :userId AND t.isDeleted = 0', { id, userId })
         .getOne();
       if (!current) throw new NotFoundException('Transaction not found.');
-      if (current.status !== 'Posted') throw new ConflictException('Voided transactions cannot be edited.');
+      if (current.status !== 'Posted')
+        throw new ConflictException('Voided transactions cannot be edited.');
       if (current.rowVersion !== dto.rowVersion) {
         throw new ConflictException('This transaction changed elsewhere. Reload and try again.');
       }
@@ -95,9 +108,20 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
       current.status = 'Voided';
       current.updatedAt = new Date();
       current.updatedBy = userId;
+      const receipt = {
+        receiptStorageKey: current.receiptStorageKey,
+        receiptContentType: current.receiptContentType,
+        receiptFileName: current.receiptFileName,
+      };
+      current.receiptStorageKey = null;
+      current.receiptContentType = null;
+      current.receiptFileName = null;
       await manager.getRepository(TransactionEntity).save(current);
       const { rowVersion: _version, idempotencyKey: _key, ...replacement } = dto;
-      const created = await this.createWithin(manager, userId, replacement);
+      let created = await this.createWithin(manager, userId, replacement);
+      if (receipt.receiptStorageKey) {
+        created = await manager.getRepository(TransactionEntity).save({ ...created, ...receipt });
+      }
       return { ...created, supersedesTransactionId: id };
     });
   }
@@ -123,6 +147,33 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
     });
   }
 
+  async attachReceipt(
+    userId: string,
+    id: string,
+    receipt: { storageKey: string; contentType: string; fileName: string },
+  ) {
+    const repo = this.dataSource.getRepository(TransactionEntity);
+    const current = await repo.findOne({ where: { id, userId, isDeleted: false } });
+    if (!current) throw new NotFoundException('Transaction not found.');
+    if (current.status !== 'Posted')
+      throw new ConflictException('Receipts can only be attached to posted transactions.');
+    await repo.update(
+      { id, userId, isDeleted: false, status: 'Posted' },
+      {
+        receiptStorageKey: receipt.storageKey,
+        receiptContentType: receipt.contentType,
+        receiptFileName: receipt.fileName,
+        updatedAt: new Date(),
+        updatedBy: userId,
+      },
+    );
+    return (await repo.findOne({ where: { id, userId, isDeleted: false } }))!;
+  }
+
+  countAllForAdmin() {
+    return this.dataSource.getRepository(TransactionEntity).count({ where: { isDeleted: false } });
+  }
+
   private async createWithin(manager: EntityManager, userId: string, dto: CreateTransactionDto) {
     const [source, destination] = await this.lockAccounts(
       manager,
@@ -135,7 +186,9 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
     const amount = normalizeDecimal(dto.amount);
     if (toScaled(amount) <= 0n) throw new BadRequestException('amount must be greater than zero.');
     const destinationAmount =
-      dto.transactionType === 'Transfer' ? normalizeDecimal(dto.destinationAmount ?? dto.amount) : null;
+      dto.transactionType === 'Transfer'
+        ? normalizeDecimal(dto.destinationAmount ?? dto.amount)
+        : null;
     const repo = manager.getRepository(TransactionEntity);
     const tx = await repo.save(
       repo.create({
@@ -205,7 +258,8 @@ export class TypeOrmTransactionRepository implements ITransactionRepository {
         userId,
       })
       .getOne();
-    if (!category) throw new BadRequestException('Choose an active category that belongs to your profile.');
+    if (!category)
+      throw new BadRequestException('Choose an active category that belongs to your profile.');
     if (category.type !== dto.transactionType && dto.transactionType !== 'Transfer') {
       throw new BadRequestException('Category type must match the transaction type.');
     }

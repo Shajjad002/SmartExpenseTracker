@@ -8,6 +8,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
 import { AccountsModule } from './accounts/accounts.module';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import configuration, { AppConfig } from './config/configuration';
@@ -57,6 +58,7 @@ function databaseModule() {
     MailModule,
     HealthModule,
     AuthModule,
+    AdminModule,
     UsersModule,
     AccountsModule,
     CategoriesModule,

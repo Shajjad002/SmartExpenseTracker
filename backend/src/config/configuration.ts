@@ -4,14 +4,22 @@ const int = (v: string | undefined, d: number) =>
   v === undefined || v === '' ? d : parseInt(v, 10);
 
 const configuration = () => {
-  const dbType = ((process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb'
-    ? 'mongodb'
-    : 'mssql') as 'mssql' | 'mongodb';
+  const dbType = (
+    (process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb' ? 'mongodb' : 'mssql'
+  ) as 'mssql' | 'mongodb';
 
   return {
     env: process.env.NODE_ENV ?? 'development',
     port: int(process.env.PORT, 3000),
     appBaseUrl: process.env.APP_BASE_URL ?? 'http://localhost:3000',
+    authLinkBaseUrl:
+      process.env.AUTH_LINK_BASE_URL ?? process.env.APP_BASE_URL ?? 'http://localhost:3000',
+    mail: {
+      provider: process.env.MAIL_PROVIDER ?? '',
+      from: process.env.MAIL_FROM ?? '',
+      sendGridApiKey: process.env.SENDGRID_API_KEY ?? '',
+    },
+    attachmentStorageDir: process.env.ATTACHMENT_STORAGE_DIR ?? 'data/private-attachments',
     corsOrigins: (process.env.CORS_ORIGINS ?? '')
       .split(',')
       .map((s) => s.trim())

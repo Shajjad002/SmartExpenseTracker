@@ -33,7 +33,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
   Future<AuthUser> _authenticate(String path, Map<String, dynamic> body) async {
     try {
-      final res = await _dio.post<Map<String, dynamic>>(path, data: body, options: _noAuth);
+      final res = await _dio.post<Map<String, dynamic>>(path,
+          data: body, options: _noAuth);
       final data = res.data!;
       await _storage.save(
         access: data['accessToken'] as String,
@@ -50,7 +51,8 @@ class AuthRepositoryImpl implements AuthRepository {
     final refresh = await _storage.readRefresh();
     try {
       if (refresh != null) {
-        await _dio.post<void>('/auth/logout', data: {'refreshToken': refresh}, options: _noAuth);
+        await _dio.post<void>('/auth/logout',
+            data: {'refreshToken': refresh}, options: _noAuth);
       }
     } on DioException {
       // Best effort: the local session is cleared regardless (server token expires anyway).
@@ -62,20 +64,42 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> forgotPassword(String email) async {
     try {
-      await _dio.post<void>('/auth/forgot-password', data: {'email': email}, options: _noAuth);
+      await _dio.post<void>('/auth/forgot-password',
+          data: {'email': email}, options: _noAuth);
     } on DioException catch (e) {
       throw AppException.fromDio(e);
     }
   }
 
   @override
-  Future<void> resetPassword({required String token, required String newPassword}) async {
+  Future<void> resetPassword(
+      {required String token, required String newPassword}) async {
     try {
       await _dio.post<void>(
         '/auth/reset-password',
         data: {'token': token, 'newPassword': newPassword},
         options: _noAuth,
       );
+    } on DioException catch (e) {
+      throw AppException.fromDio(e);
+    }
+  }
+
+  @override
+  Future<void> verifyEmail(String token) async {
+    try {
+      await _dio.post<void>('/auth/verify-email',
+          data: {'token': token}, options: _noAuth);
+    } on DioException catch (e) {
+      throw AppException.fromDio(e);
+    }
+  }
+
+  @override
+  Future<void> resendVerification(String email) async {
+    try {
+      await _dio.post<void>('/auth/resend-verification',
+          data: {'email': email}, options: _noAuth);
     } on DioException catch (e) {
       throw AppException.fromDio(e);
     }

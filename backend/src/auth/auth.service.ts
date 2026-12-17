@@ -34,7 +34,13 @@ export interface AuthResult {
   refreshToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
-  user: { id: string; fullName: string; email: string; emailVerified: boolean; role: 'admin' | 'user' };
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    emailVerified: boolean;
+    role: 'admin' | 'user';
+  };
 }
 
 const INVALID_CREDENTIALS = 'Invalid email or password.';
@@ -47,6 +53,7 @@ export class AuthService {
   private readonly cfg: AppConfig['auth'];
   private readonly adminEmails: string[];
   private readonly appBaseUrl: string;
+  private readonly authLinkBaseUrl: string;
   private dummyHash?: string;
 
   constructor(
@@ -60,6 +67,7 @@ export class AuthService {
     this.cfg = config.getOrThrow<AppConfig['auth']>('auth');
     this.adminEmails = config.get<AppConfig['adminEmails']>('adminEmails') ?? [];
     this.appBaseUrl = config.get<string>('appBaseUrl') ?? '';
+    this.authLinkBaseUrl = config.get<string>('authLinkBaseUrl') ?? this.appBaseUrl;
   }
 
   async register(dto: RegisterDto, ctx: RequestContext): Promise<AuthResult> {
@@ -145,7 +153,10 @@ export class AuthService {
       this.cfg.resetTokenTtlMinutes * 60_000,
     );
     await this.safeSend(() =>
-      this.mail.sendPasswordReset(user.email, `${this.appBaseUrl}/reset-password?token=${raw}`),
+      this.mail.sendPasswordReset(
+        user.email,
+        `${this.authLinkBaseUrl}/reset-password?token=${raw}`,
+      ),
     );
   }
 
@@ -169,6 +180,14 @@ export class AuthService {
     await this.users.update(token.userId, { emailVerifiedAt: new Date() });
   }
 
+  /** Sends a fresh verification link without revealing whether the address is registered. */
+  async resendEmailVerification(email: string): Promise<void> {
+    const user = await this.users.findByNormalizedEmail(normalizeEmail(email));
+    if (!user || !user.isActive || user.emailVerifiedAt) return;
+    await this.userTokens.invalidateAll(user.id, 'EmailVerification');
+    await this.sendEmailVerification(user);
+  }
+
   // ---- helpers ----
 
   private async issueTokens(
@@ -177,7 +196,10 @@ export class AuthService {
     familyId: string = randomUUID(),
     allowAdmin = true,
   ): Promise<AuthResult> {
-    const role = allowAdmin && this.adminEmails.includes(normalizeEmail(user.email)) ? 'admin' : 'user';
+    const role =
+      allowAdmin && !!user.emailVerifiedAt && this.adminEmails.includes(normalizeEmail(user.email))
+        ? 'admin'
+        : 'user';
     const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role });
     const refreshToken = generateToken();
     await this.refreshTokens.create({
@@ -222,7 +244,10 @@ export class AuthService {
       this.cfg.emailTokenTtlHours * 3_600_000,
     );
     await this.safeSend(() =>
-      this.mail.sendEmailVerification(user.email, `${this.appBaseUrl}/verify-email?token=${raw}`),
+      this.mail.sendEmailVerification(
+        user.email,
+        `${this.authLinkBaseUrl}/verify-email?token=${raw}`,
+      ),
     );
   }
 

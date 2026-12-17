@@ -66,4 +66,11 @@ export class AuthController {
   async verifyEmail(@Body() dto: VerifyEmailDto) {
     await this.auth.verifyEmail(dto.token);
   }
+
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(@Body() dto: ForgotPasswordDto) {
+    await this.auth.resendEmailVerification(dto.email);
+    return { message: 'If the account needs verification, a new link has been sent.' };
+  }
 }

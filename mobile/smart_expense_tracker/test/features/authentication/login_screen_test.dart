@@ -32,6 +32,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> forgotPassword(String email) async {}
   @override
   Future<void> resetPassword({required String token, required String newPassword}) async {}
+  @override
+  Future<void> verifyEmail(String token) async {}
+  @override
+  Future<void> resendVerification(String email) async {}
 }
 
 class _MemoryStorage extends TokenStorage {

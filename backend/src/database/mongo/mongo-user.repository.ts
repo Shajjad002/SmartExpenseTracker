@@ -75,4 +75,49 @@ export class MongoUserRepository implements IUserRepository {
     }
     return this.getSettings(userId);
   }
+
+  async listForAdmin(search: string, page: number, pageSize: number) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const filter = {
+      isDeleted: false,
+      ...(search
+        ? {
+            $or: [
+              { fullName: { $regex: escaped, $options: 'i' } },
+              { email: { $regex: escaped, $options: 'i' } },
+            ],
+          }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.users
+        .find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize)
+        .lean()
+        .exec(),
+      this.users.countDocuments(filter).exec(),
+    ]);
+    return {
+      total,
+      items: rows.map((user) => ({
+        id: String(user._id),
+        fullName: user.fullName,
+        email: user.email,
+        emailVerified: !!user.emailVerifiedAt,
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+      })),
+    };
+  }
+
+  async adminUserCounts() {
+    const [total, active, verified] = await Promise.all([
+      this.users.countDocuments({ isDeleted: false }).exec(),
+      this.users.countDocuments({ isDeleted: false, isActive: true }).exec(),
+      this.users.countDocuments({ isDeleted: false, emailVerifiedAt: { $ne: null } }).exec(),
+    ]);
+    return { total, active, verified };
+  }
 }

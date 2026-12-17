@@ -1,14 +1,14 @@
 # Smart Expense Tracker
 
 Cross-platform personal finance app. **Flutter** (Android + iOS) · **NestJS + TypeScript** API · **SQL Server**.
-Full plan: see the development plan; implementation status: [Sprint 1–2](docs/Sprint-1-2-Status.md) · [Sprint 3](docs/Sprint-3-Status.md).
+Full plan: see the development plan; implementation status: [Sprint 1–2](docs/Sprint-1-2-Status.md) · [Sprint 3](docs/Sprint-3-Status.md) · [Sprint 4](docs/Sprint-4-Status.md).
 
 ```
 backend/    NestJS API (auth, users, accounts, categories, health; entities for transactions/ledger)
 mobile/     Flutter app (smart_expense_tracker/)
 database/   DB notes (migrations live in backend/src/database/migrations)
 docs/       API spec, ADRs, status
-web-admin/  Responsive Vue admin console (demo data; admin API planned)
+web-admin/  Responsive Vue admin console (auth via allow-listed admin role; demo screens remain)
 .github/    CI workflows
 ```
 
@@ -38,7 +38,7 @@ cd backend
 npm run lint && npm run build && npm run test:all
 ```
 
-Local email: until a real mail provider is wired in, verification/reset links are printed in the API log (`[DEV MAIL]`) in non-production.
+Local email: by default verification/reset links are printed in the API log (`[DEV MAIL]`). To send through SendGrid, configure `MAIL_PROVIDER=sendgrid`, `MAIL_FROM`, and `SENDGRID_API_KEY`. Set `AUTH_LINK_BASE_URL=smartexpensetracker://auth` for app deep links.
 
 ## Quick start (mobile)
 
@@ -66,7 +66,9 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Keep this terminal open while using the app, then open http://localhost:5173/ in a browser on the same computer. If the page times out, check that the terminal still shows Vite as ready; restart the command if that process has stopped.
 
-The admin console currently uses clearly labeled sample metrics. The NestJS `/api/v1/admin` endpoints, separate admin authentication, and server-side RBAC are planned backend work and are not available yet.
+The API now provides admin-only `/api/v1/admin/dashboard/summary` and `/api/v1/admin/users` endpoints plus user activation controls. Admin role is granted only to verified addresses in `ADMIN_EMAILS`; the admin guard rejects ordinary user tokens. Other admin console sections still use sample data, and plan/billing operations are not implemented.
+
+Production status and required external setup: [Production readiness](docs/Production-Readiness.md).
 
 ## Conventions
 See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit `.env`, keystores, or Firebase config files.
