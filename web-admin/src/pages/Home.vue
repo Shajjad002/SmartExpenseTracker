@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { api } from '../services/api'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, Bell, CalendarDays,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, CreditCard, Download,
@@ -23,6 +24,11 @@ const selectedUser = ref('')
 const actionMessage = ref('')
 const router = useRouter()
 const isDemoMode = ref(new URLSearchParams(window.location.search).get('demo') === '1')
+const summary = ref({ total: 0, active: 0, verified: 0, transactions: 0 })
+const userPage = ref(1)
+const userTotal = ref(0)
+let searchTimer = 0
+type AdminUserRow = { id: string; name: string; email: string; joined: string; plan: string; status: string; initials: string; tone: string; emailVerified: boolean; isActive: boolean }
 const notices = ref([
   { title: 'API response time is elevated', detail: 'Average latency is 420 ms · 12 min ago', color: 'orange' },
   { title: 'New admin invitation pending', detail: 'Requested by alex@smarttracker.app · 1 hr ago', color: 'violet' },
@@ -35,14 +41,16 @@ const nav = [
   { label: 'Reports', icon: FileBarChart }, { label: 'Settings', icon: Settings },
   { label: 'System Logs', icon: Shield },
 ] as const
-const users = [
-  { name: 'Fatema Akter', email: 'fatema.akter@example.com', joined: 'Apr 28, 2025', plan: 'Premium', status: 'Active', initials: 'FA', tone: 'peach' },
-  { name: 'Mohammad Rahman', email: 'm.rahman@example.com', joined: 'Apr 27, 2025', plan: 'Free', status: 'Active', initials: 'MR', tone: 'blue' },
-  { name: 'Nusrat Jahan', email: 'nusrat.j@example.com', joined: 'Apr 25, 2025', plan: 'Family', status: 'Active', initials: 'NJ', tone: 'pink' },
-  { name: 'Sabbir Hossain', email: 'sabbir.h@example.com', joined: 'Apr 24, 2025', plan: 'Free', status: 'Active', initials: 'SH', tone: 'gold' },
-  { name: 'Ayesha Karim', email: 'ayesha.k@example.com', joined: 'Apr 22, 2025', plan: 'Premium', status: 'Review', initials: 'AK', tone: 'lilac' },
+const demoUsers: AdminUserRow[] = [
+  { id: '', name: 'Fatema Akter', email: 'fatema.akter@example.com', joined: 'Apr 28, 2025', plan: 'Premium', status: 'Active', initials: 'FA', tone: 'peach', emailVerified: true, isActive: true },
+  { id: '', name: 'Mohammad Rahman', email: 'm.rahman@example.com', joined: 'Apr 27, 2025', plan: 'Free', status: 'Active', initials: 'MR', tone: 'blue', emailVerified: true, isActive: true },
+  { id: '', name: 'Nusrat Jahan', email: 'nusrat.j@example.com', joined: 'Apr 25, 2025', plan: 'Family', status: 'Active', initials: 'NJ', tone: 'pink', emailVerified: true, isActive: true },
+  { id: '', name: 'Sabbir Hossain', email: 'sabbir.h@example.com', joined: 'Apr 24, 2025', plan: 'Free', status: 'Active', initials: 'SH', tone: 'gold', emailVerified: true, isActive: true },
+  { id: '', name: 'Ayesha Karim', email: 'ayesha.k@example.com', joined: 'Apr 22, 2025', plan: 'Premium', status: 'Review', initials: 'AK', tone: 'lilac', emailVerified: true, isActive: true },
 ]
-const filteredUsers = computed(() => users.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query.value.toLowerCase())))
+const users = ref<AdminUserRow[]>(isDemoMode.value ? demoUsers : [])
+const filteredUsers = computed(() => users.value.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query.value.toLowerCase())))
+const selectedUserRecord = computed(() => users.value.find((user) => user.name === selectedUser.value))
 const mainTitle = computed(() => section.value === 'Dashboard' ? 'Good morning, Admin' : section.value)
 const mainSubtitle = computed(() => section.value === 'Dashboard' ? 'Here’s what’s happening across your platform today.' : descriptions[section.value])
 const descriptions: Record<Section, string> = {
@@ -80,19 +88,66 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   mobileQuery?.addEventListener('change', onViewportChange)
+  if (!isDemoMode.value) void loadAdminData()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   mobileQuery?.removeEventListener('change', onViewportChange)
+  window.clearTimeout(searchTimer)
 })
 function flash(message: string) { actionMessage.value = message; window.setTimeout(() => actionMessage.value = '', 3000) }
+async function loadAdminData() {
+  try {
+    const [summaryResponse, usersResponse] = await Promise.all([
+      api.get<{ total: number; active: number; verified: number; transactions: number }>('/admin/dashboard/summary'),
+      api.get<{ total: number; items: Array<{ id: string; fullName: string; email: string; emailVerified: boolean; isActive: boolean; createdAt: string }> }>('/admin/users', { params: { page: userPage.value, pageSize: 20, search: query.value.trim() || undefined } }),
+    ])
+    summary.value = summaryResponse.data
+    userTotal.value = usersResponse.data.total
+    users.value = usersResponse.data.items.map((user, index) => ({
+      id: user.id, name: user.fullName, email: user.email,
+      joined: new Date(user.createdAt).toLocaleDateString(), plan: 'Not configured',
+      status: user.isActive ? 'Active' : 'Inactive',
+      initials: user.fullName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
+      tone: ['peach', 'blue', 'pink', 'gold', 'lilac'][index % 5],
+      emailVerified: user.emailVerified, isActive: user.isActive,
+    }))
+  } catch {
+    flash('Could not load the admin API. Check the API connection and permissions.')
+  }
+}
+watch(query, () => {
+  if (isDemoMode.value) return
+  userPage.value = 1
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => void loadAdminData(), 300)
+})
+function changeUserPage(delta: number) {
+  const target = userPage.value + delta
+  if (target < 1 || target > Math.max(1, Math.ceil(userTotal.value / 20))) return
+  userPage.value = target
+  void loadAdminData()
+}
+async function toggleUserStatus(user: AdminUserRow) {
+  if (isDemoMode.value || !user.id) return
+  try {
+    await api.patch(`/admin/users/${user.id}/status`, { isActive: !user.isActive })
+    await loadAdminData()
+    selectedUser.value = ''
+    flash(user.isActive ? 'User deactivated and sessions revoked.' : 'User activated.')
+  } catch {
+    flash('Could not change this user status.')
+  }
+}
 function signOut() {
   sessionStorage.removeItem('admin_access_token')
   profileOpen.value = false
   void router.push('/login')
 }
 function exportSummary() {
-  const rows = [['Metric', 'Value'], ['Registered users', '12,450'], ['Active this month', '8,204'], ['Transactions', '98,750'], ['Premium subscribers', '2,180']]
+  const rows = isDemoMode.value
+    ? [['Metric', 'Value'], ['Registered users', '12,450'], ['Active this month', '8,204'], ['Transactions', '98,750'], ['Premium subscribers', '2,180']]
+    : [['Metric', 'Value'], ['Registered users', String(summary.value.total)], ['Active accounts', String(summary.value.active)], ['Verified users', String(summary.value.verified)], ['Transactions', String(summary.value.transactions)]]
   const content = rows.map((row) => row.join(',')).join('\n')
   const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv' })); link.download = 'platform-summary-demo.csv'; link.click(); URL.revokeObjectURL(link.href)
   flash('Demo aggregate report exported')
@@ -134,7 +189,7 @@ function exportSummary() {
       </header>
 
       <main class="page-content">
-        <div class="demo-banner"><span class="demo-dot"></span><strong>Demo preview</strong><span>Sample platform metrics only · Connected admin API is not configured</span><button @click="flash('Connect the NestJS /api/v1/admin endpoints to load live platform data.')">About demo data <ChevronRight :size="14" /></button></div>
+        <div class="demo-banner"><span class="demo-dot"></span><strong>{{ isDemoMode ? 'Demo preview' : 'Partial live data' }}</strong><span>{{ isDemoMode ? 'Sample platform data only · No admin API session' : 'Account counts and the user directory are live; charts, transactions, plans, and reports still show sample data.' }}</span><button @click="flash(isDemoMode ? 'Sign in through the admin API to load live account data.' : 'Only account counts, user profiles, email verification and account status are connected.')">About data <ChevronRight :size="14" /></button></div>
         <div class="page-heading">
           <div class="heading-left"><div class="heading-icon"><component :is="nav.find((n) => n.label === section)?.icon || LayoutDashboard" :size="23" /></div><div><div class="eyebrow">PLATFORM OVERVIEW <span class="eyebrow-dot">·</span> {{ section.toUpperCase() }}</div><h1>{{ mainTitle }}</h1><p>{{ mainSubtitle }}</p></div></div>
           <div class="heading-actions"><div class="popover-anchor"><button class="date-button" @click="rangeOpen = !rangeOpen"><CalendarDays :size="16" /><span>{{ period }}</span><ChevronDown :size="15" /></button><div v-if="rangeOpen" class="popover range-popover"><button v-for="option in ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year']" :key="option" @click="period = option; rangeOpen = false">{{ option }}</button></div></div><button class="primary-button" @click="exportSummary"><Download :size="16" /><span>Export report</span></button></div>
@@ -142,10 +197,10 @@ function exportSummary() {
 
         <template v-if="section === 'Dashboard'">
           <section class="metric-grid" aria-label="Platform metrics">
-            <article class="metric-card metric-purple"><div class="metric-top"><span class="metric-icon"><Users :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> 8.5%</span></div><div class="metric-value">12,450</div><div class="metric-label">Total registered users</div><div class="metric-footer"><span>vs. previous month</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 29 C14 24 16 28 26 18 S42 25 52 13 S67 19 78 9 S96 17 109 3" /></svg></div></article>
-            <article class="metric-card metric-green"><div class="metric-top"><span class="metric-icon"><Activity :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> 12.3%</span></div><div class="metric-value">98,750</div><div class="metric-label">Transactions this month</div><div class="metric-footer"><span>vs. previous month</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 30 C12 16 18 25 30 18 S44 24 53 12 S69 18 80 11 S97 15 109 2" /></svg></div></article>
+            <article class="metric-card metric-purple"><div class="metric-top"><span class="metric-icon"><Users :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> {{ isDemoMode ? '8.5%' : '' }}</span></div><div class="metric-value">{{ isDemoMode ? '12,450' : summary.total.toLocaleString() }}</div><div class="metric-label">Total registered users</div><div class="metric-footer"><span>{{ isDemoMode ? 'sample value' : `${summary.verified.toLocaleString()} verified` }}</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 29 C14 24 16 28 26 18 S42 25 52 13 S67 19 78 9 S96 17 109 3" /></svg></div></article>
+            <article class="metric-card metric-green"><div class="metric-top"><span class="metric-icon"><Activity :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> {{ isDemoMode ? '12.3%' : '' }}</span></div><div class="metric-value">{{ isDemoMode ? '98,750' : summary.transactions.toLocaleString() }}</div><div class="metric-label">Transactions recorded</div><div class="metric-footer"><span>{{ isDemoMode ? 'sample value' : 'all time' }}</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 30 C12 16 18 25 30 18 S44 24 53 12 S69 18 80 11 S97 15 109 2" /></svg></div></article>
             <article class="metric-card metric-blue"><div class="metric-top"><span class="metric-icon"><CreditCard :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> 10.1%</span></div><div class="metric-value">৳ 48.75M</div><div class="metric-label">Aggregate expense volume</div><div class="metric-footer"><span>privacy-safe aggregate</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 28 C15 22 18 27 29 17 S44 24 55 13 S70 18 80 9 S95 14 109 2" /></svg></div></article>
-            <article class="metric-card metric-pink"><div class="metric-top"><span class="metric-icon"><Gauge :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> 11.7%</span></div><div class="metric-value">65.8%</div><div class="metric-label">Monthly active users</div><div class="metric-footer"><span>8,204 active accounts</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 31 C12 26 19 30 30 19 S44 25 54 16 S67 20 78 11 S95 17 109 3" /></svg></div></article>
+            <article class="metric-card metric-pink"><div class="metric-top"><span class="metric-icon"><Gauge :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> {{ isDemoMode ? '11.7%' : '' }}</span></div><div class="metric-value">{{ isDemoMode ? '65.8%' : (summary.total ? `${((summary.active / summary.total) * 100).toFixed(1)}%` : '0%') }}</div><div class="metric-label">Active accounts</div><div class="metric-footer"><span>{{ isDemoMode ? 'sample value' : `${summary.active.toLocaleString()} enabled users` }}</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 31 C12 26 19 30 30 19 S44 25 54 16 S67 20 78 11 S95 17 109 3" /></svg></div></article>
           </section>
 
           <section class="dashboard-grid">
@@ -161,7 +216,7 @@ function exportSummary() {
             <article class="upgrade-card"><div class="upgrade-glow"></div><div class="upgrade-top"><span><Sparkles :size="16" /> PLATFORM INSIGHTS</span><span class="upgrade-arrow">↗</span></div><h3>Grow with confidence</h3><p>Explore privacy-safe reports and understand how your platform is growing.</p><div class="upgrade-bars"><i></i><i></i><i></i><i></i><i></i></div><button @click="select('Reports')">Explore reports <ChevronRight :size="15" /></button></article></section>
         </template>
 
-        <template v-else-if="section === 'Users'"><section class="panel module-panel"><div class="module-toolbar"><div><h2>User directory</h2><p>Profile and account status only · no private transaction details</p></div><div class="toolbar-actions"><label class="table-search"><Search :size="16" /><input v-model="query" placeholder="Search users" /></label><button class="outline-button" @click="flash('Filters are available when the admin API is connected.')"><Filter :size="16" /> Filters</button></div></div><div class="table-scroll"><table class="directory-table"><thead><tr><th>USER</th><th>JOINED</th><th>SUBSCRIPTION</th><th>VERIFICATION</th><th>STATUS</th><th></th></tr></thead><tbody><tr v-for="user in filteredUsers" :key="user.email"><td><div class="user-cell"><span class="user-avatar" :class="user.tone">{{ user.initials }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></div></td><td>{{ user.joined }}</td><td><span class="plan-text" :class="user.plan.toLowerCase()">{{ user.plan }}</span></td><td><span class="verified"><BadgeCheck :size="15" /> Verified</span></td><td><span class="status-pill" :class="user.status.toLowerCase()"><i></i>{{ user.status }}</span></td><td><button class="row-more" @click="selectedUser = user.name"><MoreHorizontal :size="18" /></button></td></tr></tbody></table></div><div class="table-pagination"><span>Showing {{ filteredUsers.length }} sample users</span><div><button disabled><ChevronLeft :size="16" /></button><button class="current-page">1</button><button disabled><ChevronRight :size="16" /></button></div></div></section></template>
+        <template v-else-if="section === 'Users'"><section class="panel module-panel"><div class="module-toolbar"><div><h2>User directory</h2><p>Profile and account status only · no private transaction details</p></div><div class="toolbar-actions"><label class="table-search"><Search :size="16" /><input v-model="query" placeholder="Search users" /></label><button class="outline-button" @click="flash('Directory is limited to account metadata.')"><Filter :size="16" /> Filters</button></div></div><div class="table-scroll"><table class="directory-table"><thead><tr><th>USER</th><th>JOINED</th><th>SUBSCRIPTION</th><th>VERIFICATION</th><th>STATUS</th><th></th></tr></thead><tbody><tr v-for="user in filteredUsers" :key="user.email"><td><div class="user-cell"><span class="user-avatar" :class="user.tone">{{ user.initials }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></div></td><td>{{ user.joined }}</td><td><span class="plan-text">{{ isDemoMode ? user.plan : 'Not available' }}</span></td><td><span v-if="user.emailVerified" class="verified"><BadgeCheck :size="15" /> Verified</span><span v-else>Pending</span></td><td><span class="status-pill" :class="user.status.toLowerCase()"><i></i>{{ user.status }}</span></td><td><button class="row-more" @click="selectedUser = user.name"><MoreHorizontal :size="18" /></button></td></tr></tbody></table></div><div class="table-pagination"><span>Page {{ isDemoMode ? 1 : userPage }} · {{ isDemoMode ? filteredUsers.length : userTotal }} users</span><div><button :disabled="isDemoMode || userPage <= 1" @click="changeUserPage(-1)"><ChevronLeft :size="16" /></button><button class="current-page">{{ isDemoMode ? 1 : userPage }}</button><button :disabled="isDemoMode || userPage * 20 >= userTotal" @click="changeUserPage(1)"><ChevronRight :size="16" /></button></div></div></section></template>
 
         <template v-else><section class="module-grid"><article class="panel module-summary"><span class="module-icon"><component :is="nav.find((n) => n.label === section)?.icon || LayoutDashboard" :size="20" /></span><h2>{{ section }} overview</h2><p>{{ mainSubtitle }}</p><div class="module-summary-foot"><span class="status-pill active"><i></i> Demo data</span><button class="text-link" @click="flash('This view uses sample data until the admin API endpoints are available.')">View data notes <ChevronRight :size="14" /></button></div></article><article class="panel module-summary"><span class="module-icon blue-module"><Clock3 :size="20" /></span><h2>Ready for API connection</h2><p>Admin screens are mapped to the versioned <code>/api/v1/admin</code> route family from the development plan.</p><div class="endpoint-list"><span v-if="section === 'Reports'">GET /admin/dashboard/summary</span><span v-else-if="section === 'Categories'">GET /admin/categories</span><span v-else-if="section === 'System Logs'">GET /admin/audit-logs</span><span v-else>GET /admin/{{ section.toLowerCase().replaceAll(' ', '-') }}</span></div></article></section><section class="panel coming-soon"><div class="coming-icon"><Sparkles :size="23" /></div><h2>{{ section }} workspace</h2><p>The responsive workspace is in place. Connect the corresponding NestJS admin contracts to load live, permission-filtered data.</p><button class="primary-button" @click="flash('No live admin endpoint is available in the current backend.')">Check API connection <ArrowUpRight :size="15" /></button></section></template>
 
@@ -169,6 +224,6 @@ function exportSummary() {
       </main>
     </div>
     <div v-if="actionMessage" class="toast"><span class="toast-check">✓</span>{{ actionMessage }}<button aria-label="Dismiss" @click="actionMessage = ''"><X :size="15" /></button></div>
-    <div v-if="selectedUser" class="modal-backdrop" @click.self="selectedUser = ''"><section class="user-modal" role="dialog" aria-modal="true" :aria-label="`${selectedUser} profile summary`"><button class="modal-close" aria-label="Close" @click="selectedUser = ''"><X :size="19" /></button><div class="modal-avatar">{{ users.find((u) => u.name === selectedUser)?.initials }}</div><h2>{{ selectedUser }}</h2><p>Privacy-limited account summary</p><div class="modal-note"><LockKeyhole :size="16" /> Financial transaction history is restricted in the admin console.</div><button class="primary-button modal-done" @click="selectedUser = ''">Done</button></section></div>
+    <div v-if="selectedUser" class="modal-backdrop" @click.self="selectedUser = ''"><section class="user-modal" role="dialog" aria-modal="true" :aria-label="`${selectedUser} profile summary`"><button class="modal-close" aria-label="Close" @click="selectedUser = ''"><X :size="19" /></button><div class="modal-avatar">{{ selectedUserRecord?.initials }}</div><h2>{{ selectedUser }}</h2><p>Privacy-limited account summary</p><div class="modal-note"><LockKeyhole :size="16" /> Financial transaction history is restricted in the admin console.</div><button v-if="!isDemoMode && selectedUserRecord" class="outline-button modal-done" @click="toggleUserStatus(selectedUserRecord)">{{ selectedUserRecord.isActive ? 'Deactivate user' : 'Activate user' }}</button><button class="primary-button modal-done" @click="selectedUser = ''">Done</button></section></div>
   </div>
 </template>

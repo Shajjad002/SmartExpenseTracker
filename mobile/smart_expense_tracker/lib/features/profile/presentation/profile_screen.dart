@@ -17,10 +17,15 @@ class ProfileScreen extends ConsumerWidget {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Sign out?'),
-          content: const Text('You will need to sign in again to see your data.'),
+          content:
+              const Text('You will need to sign in again to see your data.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Sign out')),
           ],
         ),
       );
@@ -35,16 +40,32 @@ class ProfileScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: CircleAvatar(
-                child: Text((user?.fullName.isNotEmpty ?? false) ? user!.fullName[0].toUpperCase() : '?'),
+                child: Text((user?.fullName.isNotEmpty ?? false)
+                    ? user!.fullName[0].toUpperCase()
+                    : '?'),
               ),
               title: Text(user?.fullName ?? ''),
               subtitle: Text(user?.email ?? ''),
               trailing: (user?.emailVerified ?? false)
                   ? Icon(Icons.verified, color: theme.colorScheme.primary)
-                  : const Tooltip(message: 'Email not verified', child: Icon(Icons.mark_email_unread_outlined)),
+                  : const Tooltip(
+                      message: 'Email not verified',
+                      child: Icon(Icons.mark_email_unread_outlined)),
             ),
           ),
           const SizedBox(height: 16),
+          if (!(user?.emailVerified ?? false))
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.mark_email_unread_outlined),
+                title: const Text('Verify your email'),
+                subtitle: const Text(
+                    'Confirm your address to secure account recovery.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/verify-email'),
+              ),
+            ),
+          if (!(user?.emailVerified ?? false)) const SizedBox(height: 16),
           Card(
             child: ListTile(
               leading: const Icon(Icons.category_outlined),

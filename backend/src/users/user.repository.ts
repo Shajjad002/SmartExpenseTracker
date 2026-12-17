@@ -8,12 +8,26 @@ export type NewUser = Pick<UserEntity, 'fullName' | 'email' | 'normalizedEmail' 
 export type UserPatch = Partial<
   Pick<
     UserEntity,
-    'fullName' | 'passwordHash' | 'emailVerifiedAt' | 'failedLoginCount' | 'lockoutEndAt'
+    | 'fullName'
+    | 'passwordHash'
+    | 'emailVerifiedAt'
+    | 'failedLoginCount'
+    | 'lockoutEndAt'
+    | 'isActive'
   >
 >;
 export type SettingsPatch = Partial<
   Pick<UserSettingsEntity, 'currencyCode' | 'locale' | 'language' | 'theme' | 'timeZone'>
 >;
+
+export interface AdminUserRow {
+  id: string;
+  fullName: string;
+  email: string;
+  emailVerified: boolean;
+  isActive: boolean;
+  createdAt: Date;
+}
 
 /** Persistence port. The application layer depends on this, not on TypeORM. */
 export interface IUserRepository {
@@ -24,4 +38,10 @@ export interface IUserRepository {
   update(id: string, patch: UserPatch): Promise<void>;
   getSettings(userId: string): Promise<UserSettingsEntity | null>;
   updateSettings(userId: string, patch: SettingsPatch): Promise<UserSettingsEntity | null>;
+  listForAdmin(
+    search: string,
+    page: number,
+    pageSize: number,
+  ): Promise<{ items: AdminUserRow[]; total: number }>;
+  adminUserCounts(): Promise<{ total: number; active: number; verified: number }>;
 }

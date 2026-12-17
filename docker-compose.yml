@@ -29,10 +29,17 @@ services:
       DB_MIGRATIONS_RUN: "true"
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      AUTH_LINK_BASE_URL: ${AUTH_LINK_BASE_URL:-smartexpensetracker://auth}
+      ATTACHMENT_STORAGE_DIR: /app/data/private-attachments
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     ports: ["3001:3000"]
+    volumes: [attachmentdata:/app/data/private-attachments]
     # Create the database if missing, then start (migrations run on boot via DB_MIGRATIONS_RUN).
     command: ["sh", "-c", "node dist/scripts/ensure-database.js && node dist/main.js"]
 
 volumes:
   sqldata:
+  attachmentdata:

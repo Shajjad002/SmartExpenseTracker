@@ -61,4 +61,42 @@ export class TypeOrmUserRepository implements IUserRepository {
       await this.settings.update({ userId }, { ...patch, updatedAt: new Date() });
     return this.getSettings(userId);
   }
+
+  async listForAdmin(search: string, page: number, pageSize: number) {
+    const query = this.users
+      .createQueryBuilder('user')
+      .where('user.isDeleted = :deleted', { deleted: false });
+    if (search)
+      query.andWhere('(user.fullName LIKE :search OR user.email LIKE :search)', {
+        search: `%${search.replace(/[\[\]%_]/g, (c) => `[${c}]`)}%`,
+      });
+    const [rows, total] = await query
+      .orderBy('user.createdAt', 'DESC')
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
+    return {
+      total,
+      items: rows.map((user) => ({
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        emailVerified: !!user.emailVerifiedAt,
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+      })),
+    };
+  }
+
+  async adminUserCounts() {
+    const base = this.users
+      .createQueryBuilder('user')
+      .where('user.isDeleted = :deleted', { deleted: false });
+    const [total, active, verified] = await Promise.all([
+      base.clone().getCount(),
+      base.clone().andWhere('user.isActive = :active', { active: true }).getCount(),
+      base.clone().andWhere('user.emailVerifiedAt IS NOT NULL').getCount(),
+    ]);
+    return { total, active, verified };
+  }
 }

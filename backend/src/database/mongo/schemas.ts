@@ -22,7 +22,10 @@ export class UserDoc {
 }
 export type UserDocument = HydratedDocument<UserDoc>;
 export const UserSchema = SchemaFactory.createForClass(UserDoc);
-UserSchema.index({ normalizedEmail: 1 }, { unique: true, partialFilterExpression: { isDeleted: false } });
+UserSchema.index(
+  { normalizedEmail: 1 },
+  { unique: true, partialFilterExpression: { isDeleted: false } },
+);
 
 @Schema({ collection: 'user_settings', versionKey: false })
 export class UserSettingsDoc {
@@ -137,6 +140,9 @@ export class TransactionDoc {
   @Prop({ type: Date, required: true }) transactionDate: Date;
   @Prop({ type: String, default: null, maxlength: 500 }) description: string | null;
   @Prop({ type: String, default: null, maxlength: 100 }) referenceNumber: string | null;
+  @Prop({ type: String, default: null, maxlength: 64 }) receiptStorageKey: string | null;
+  @Prop({ type: String, default: null, maxlength: 20 }) receiptContentType: string | null;
+  @Prop({ type: String, default: null, maxlength: 160 }) receiptFileName: string | null;
   @Prop({ type: String, default: 'Posted', maxlength: 10 }) status: TransactionStatus;
   @Prop({ type: String, default: null, maxlength: 100 }) idempotencyKey: string | null;
   @Prop({ type: Date, default: () => new Date() }) createdAt: Date;

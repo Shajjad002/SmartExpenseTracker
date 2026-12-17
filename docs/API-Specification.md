@@ -23,6 +23,7 @@ Rate limit: 10 requests/min/IP per route group (global default 100/min).
 | POST | `/auth/forgot-password` | `email` | 200 `{message}` | Same response whether or not the email exists. |
 | POST | `/auth/reset-password` | `token, newPassword` | 204 | Single use; signs out all sessions. 400 if invalid/expired. |
 | POST | `/auth/verify-email` | `token` | 204 | Single use; 400 if invalid/expired. |
+| POST | `/auth/resend-verification` | `email` | 200 `{message}` | Same response for unknown, verified, or unverified accounts. Rate limited. |
 
 Password rules: 8–64 chars, at least one letter and one digit.
 
@@ -46,6 +47,25 @@ IDs are strings (BIGINT in the database).
 `GET /api/health` → `{status:"ok"}` · `GET /api/health/ready` → database ping (Terminus format).
 
 ---
+
+# Administration (admin role required)
+
+Admin access tokens are issued after login only when the user's email is verified and appears in `ADMIN_EMAILS`. All routes below reject ordinary user tokens with 403.
+
+| Method | Path | Body / query | Success |
+|---|---|---|---|
+| GET | `/admin/dashboard/summary` | – | `{total, active, verified, transactions}` aggregate counts |
+| GET | `/admin/users` | `search?, page?, pageSize?` | `{items, total}` profile/status directory; no transaction details |
+| PATCH | `/admin/users/{id}/status` | `{isActive}` | `{id, isActive}`; deactivation revokes refresh sessions |
+
+# Transactions (protected)
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| POST | `/transactions/{id}/receipt` | `multipart/form-data` field `file` | Receipt metadata |
+| GET | `/transactions/{id}/receipt` | – | Private receipt file stream |
+
+Receipt uploads accept valid PDF/JPEG/PNG/WebP files up to 5 MB. Files live under `ATTACHMENT_STORAGE_DIR`; a persistent private volume is required. The API generates its own storage key and never accepts a path from the client.
 
 # Sprint 3 — Accounts & Categories (protected)
 

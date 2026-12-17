@@ -16,7 +16,9 @@ class AuthState {
   final AuthUser? user;
   final bool onboardingSeen;
 
-  AuthState copyWith({AuthStatus? status, AuthUser? user, bool? onboardingSeen}) => AuthState(
+  AuthState copyWith(
+          {AuthStatus? status, AuthUser? user, bool? onboardingSeen}) =>
+      AuthState(
         status ?? this.status,
         user: user ?? this.user,
         onboardingSeen: onboardingSeen ?? this.onboardingSeen,
@@ -28,12 +30,14 @@ final tokenStorageProvider = Provider<TokenStorage>((_) => TokenStorage());
 final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(
     storage: ref.watch(tokenStorageProvider),
-    onSessionExpired: () => ref.read(authControllerProvider.notifier).sessionExpired(),
+    onSessionExpired: () =>
+        ref.read(authControllerProvider.notifier).sessionExpired(),
   );
 });
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepositoryImpl(ref.watch(apiClientProvider), ref.watch(tokenStorageProvider)),
+  (ref) => AuthRepositoryImpl(
+      ref.watch(apiClientProvider), ref.watch(tokenStorageProvider)),
 );
 
 final authControllerProvider =
@@ -59,11 +63,13 @@ class AuthController extends Notifier<AuthState> {
     final onboarded = await ref.read(tokenStorageProvider).onboardingSeen();
     try {
       if (!await _repo.hasSession()) {
-        state = AuthState(AuthStatus.unauthenticated, onboardingSeen: onboarded);
+        state =
+            AuthState(AuthStatus.unauthenticated, onboardingSeen: onboarded);
         return;
       }
       final user = await _repo.currentUser();
-      state = AuthState(AuthStatus.authenticated, user: user, onboardingSeen: onboarded);
+      state = AuthState(AuthStatus.authenticated,
+          user: user, onboardingSeen: onboarded);
     } on AppException {
       state = AuthState(AuthStatus.unauthenticated, onboardingSeen: onboarded);
     }
@@ -79,19 +85,22 @@ class AuthController extends Notifier<AuthState> {
     required String email,
     required String password,
   }) async {
-    final user = await _repo.register(fullName: fullName, email: email, password: password);
+    final user = await _repo.register(
+        fullName: fullName, email: email, password: password);
     state = state.copyWith(status: AuthStatus.authenticated, user: user);
   }
 
   Future<void> logout() async {
     await _repo.logout();
-    state = AuthState(AuthStatus.unauthenticated, onboardingSeen: state.onboardingSeen);
+    state = AuthState(AuthStatus.unauthenticated,
+        onboardingSeen: state.onboardingSeen);
   }
 
   /// Called by ApiClient when the server rejects the refresh token.
   void sessionExpired() {
     if (state.status == AuthStatus.authenticated) {
-      state = AuthState(AuthStatus.unauthenticated, onboardingSeen: state.onboardingSeen);
+      state = AuthState(AuthStatus.unauthenticated,
+          onboardingSeen: state.onboardingSeen);
     }
   }
 
@@ -102,6 +111,18 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> forgotPassword(String email) => _repo.forgotPassword(email);
 
-  Future<void> resetPassword({required String token, required String newPassword}) =>
+  Future<void> resetPassword(
+          {required String token, required String newPassword}) =>
       _repo.resetPassword(token: token, newPassword: newPassword);
+
+  Future<void> verifyEmail(String token) async {
+    await _repo.verifyEmail(token);
+    if (state.user != null) {
+      final user = await _repo.currentUser();
+      state = state.copyWith(user: user);
+    }
+  }
+
+  Future<void> resendVerification(String email) =>
+      _repo.resendVerification(email);
 }

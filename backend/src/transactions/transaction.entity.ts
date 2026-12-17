@@ -24,6 +24,9 @@ export class TransactionEntity {
   @Column({ type: 'datetime2' }) transactionDate: Date;
   @Column({ type: 'nvarchar', length: 500, nullable: true }) description: string | null;
   @Column({ type: 'nvarchar', length: 100, nullable: true }) referenceNumber: string | null;
+  @Column({ type: 'varchar', length: 64, nullable: true }) receiptStorageKey: string | null;
+  @Column({ type: 'varchar', length: 20, nullable: true }) receiptContentType: string | null;
+  @Column({ type: 'nvarchar', length: 160, nullable: true }) receiptFileName: string | null;
   @Column({ type: 'varchar', length: 10, default: 'Posted' }) status: TransactionStatus;
   @Column({ type: 'nvarchar', length: 100, nullable: true }) idempotencyKey: string | null;
   @Column({ type: 'datetime2', default: () => 'SYSUTCDATETIME()', update: false }) createdAt: Date;
