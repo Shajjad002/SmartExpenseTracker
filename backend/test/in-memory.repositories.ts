@@ -11,6 +11,7 @@ import {
 } from '../src/auth/auth-token.entities';
 import { UserEntity, UserSettingsEntity } from '../src/users/user.entity';
 import {
+  AdminUserRow,
   DuplicateEmailError,
   IUserRepository,
   NewUser,
@@ -68,6 +69,32 @@ export class InMemoryUserRepository implements IUserRepository {
     if (!s) return null;
     Object.assign(s, patch);
     return s;
+  }
+  async listForAdmin(search: string, page: number, pageSize: number) {
+    const query = search.trim().toLowerCase();
+    const matches = [...this.users.values()]
+      .filter((user) => !user.isDeleted)
+      .filter((user) => !query || `${user.fullName} ${user.email}`.toLowerCase().includes(query))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const items: AdminUserRow[] = matches
+      .slice((page - 1) * pageSize, page * pageSize)
+      .map((user) => ({
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        emailVerified: Boolean(user.emailVerifiedAt),
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+      }));
+    return { items, total: matches.length };
+  }
+  async adminUserCounts() {
+    const users = [...this.users.values()].filter((user) => !user.isDeleted);
+    return {
+      total: users.length,
+      active: users.filter((user) => user.isActive).length,
+      verified: users.filter((user) => Boolean(user.emailVerifiedAt)).length,
+    };
   }
 }
 

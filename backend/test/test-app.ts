@@ -10,6 +10,11 @@ import { configureApp } from '../src/app.setup';
 import { CategoriesController } from '../src/categories/categories.controller';
 import { CATEGORY_REPOSITORY } from '../src/categories/category.repository';
 import { CategoriesService } from '../src/categories/categories.service';
+import { TransactionsController } from '../src/transactions/transactions.controller';
+import { TransactionsService } from '../src/transactions/transactions.service';
+import { TRANSACTION_REPOSITORY } from '../src/transactions/transaction.repository';
+import { ReceiptStorageService } from '../src/transactions/receipt-storage.service';
+import { InMemoryTransactionRepository } from './in-memory.transaction.repository';
 import {
   REFRESH_TOKEN_REPOSITORY,
   USER_TOKEN_REPOSITORY,
@@ -60,6 +65,7 @@ export async function createTestApp() {
   const refresh = new InMemoryRefreshTokenRepository();
   const accounts = new InMemoryAccountRepository();
   const categories = new InMemoryCategoryRepository();
+  const transactions = new InMemoryTransactionRepository(accounts, categories);
   const moduleRef = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [testConfig] }),
@@ -73,12 +79,15 @@ export async function createTestApp() {
       HealthController,
       AccountsController,
       CategoriesController,
+      TransactionsController,
     ],
     providers: [
       AuthService,
       UsersService,
       AccountsService,
       CategoriesService,
+      TransactionsService,
+      ReceiptStorageService,
       JwtStrategy,
       { provide: APP_GUARD, useClass: ThrottlerGuard },
       { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -87,6 +96,7 @@ export async function createTestApp() {
       { provide: USER_TOKEN_REPOSITORY, useValue: new InMemoryUserTokenRepository() },
       { provide: ACCOUNT_REPOSITORY, useValue: accounts },
       { provide: CATEGORY_REPOSITORY, useValue: categories },
+      { provide: TRANSACTION_REPOSITORY, useValue: transactions },
       { provide: MAIL_SERVICE, useValue: mail },
     ],
   })
@@ -97,5 +107,5 @@ export async function createTestApp() {
   const app: INestApplication = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
-  return { app, mail, users, refresh, accounts, categories };
+  return { app, mail, users, refresh, accounts, categories, transactions };
 }
