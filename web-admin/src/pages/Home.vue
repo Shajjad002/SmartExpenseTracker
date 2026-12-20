@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
+import PlatformOverview from '../components/PlatformOverview.vue'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, Bell, CalendarDays,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, CreditCard, Download,
@@ -25,15 +26,18 @@ const actionMessage = ref('')
 const router = useRouter()
 const isDemoMode = ref(new URLSearchParams(window.location.search).get('demo') === '1')
 const summary = ref({ total: 0, active: 0, verified: 0, transactions: 0 })
+const dataLoading = ref(false)
+const dataFailed = ref(false)
+const dataLoaded = ref(false)
 const userPage = ref(1)
 const userTotal = ref(0)
 let searchTimer = 0
 type AdminUserRow = { id: string; name: string; email: string; joined: string; plan: string; status: string; initials: string; tone: string; emailVerified: boolean; isActive: boolean }
-const notices = ref([
+const notices = ref(isDemoMode.value ? [
   { title: 'API response time is elevated', detail: 'Average latency is 420 ms · 12 min ago', color: 'orange' },
   { title: 'New admin invitation pending', detail: 'Requested by alex@smarttracker.app · 1 hr ago', color: 'violet' },
   { title: 'Weekly report is ready', detail: 'Platform overview · Today, 9:00 AM', color: 'green' },
-])
+] : [])
 const nav = [
   { label: 'Dashboard', icon: LayoutDashboard }, { label: 'Users', icon: Users },
   { label: 'Transactions', icon: Activity }, { label: 'Categories', icon: Tag },
@@ -97,6 +101,8 @@ onBeforeUnmount(() => {
 })
 function flash(message: string) { actionMessage.value = message; window.setTimeout(() => actionMessage.value = '', 3000) }
 async function loadAdminData() {
+  dataLoading.value = true
+  dataFailed.value = false
   try {
     const [summaryResponse, usersResponse] = await Promise.all([
       api.get<{ total: number; active: number; verified: number; transactions: number }>('/admin/dashboard/summary'),
@@ -112,11 +118,16 @@ async function loadAdminData() {
       tone: ['peach', 'blue', 'pink', 'gold', 'lilac'][index % 5],
       emailVerified: user.emailVerified, isActive: user.isActive,
     }))
+    dataLoaded.value = true
   } catch {
+    dataFailed.value = true
     flash('Could not load the admin API. Check the API connection and permissions.')
+  } finally {
+    dataLoading.value = false
   }
 }
 watch(query, () => {
+  if (query.value.trim() && section.value !== 'Users') section.value = 'Users'
   if (isDemoMode.value) return
   userPage.value = 1
   window.clearTimeout(searchTimer)
@@ -148,9 +159,9 @@ function exportSummary() {
   const rows = isDemoMode.value
     ? [['Metric', 'Value'], ['Registered users', '12,450'], ['Active this month', '8,204'], ['Transactions', '98,750'], ['Premium subscribers', '2,180']]
     : [['Metric', 'Value'], ['Registered users', String(summary.value.total)], ['Active accounts', String(summary.value.active)], ['Verified users', String(summary.value.verified)], ['Transactions', String(summary.value.transactions)]]
-  const content = rows.map((row) => row.join(',')).join('\n')
-  const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv' })); link.download = 'platform-summary-demo.csv'; link.click(); URL.revokeObjectURL(link.href)
-  flash('Demo aggregate report exported')
+  const content = rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\n')
+  const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv' })); link.download = isDemoMode.value ? 'platform-summary-demo.csv' : 'platform-summary.csv'; link.click(); URL.revokeObjectURL(link.href)
+  flash(isDemoMode.value ? 'Demo report exported' : 'Platform summary exported')
 }
 </script>
 
@@ -189,13 +200,16 @@ function exportSummary() {
       </header>
 
       <main class="page-content">
-        <div class="demo-banner"><span class="demo-dot"></span><strong>{{ isDemoMode ? 'Demo preview' : 'Partial live data' }}</strong><span>{{ isDemoMode ? 'Sample platform data only · No admin API session' : 'Account counts and the user directory are live; charts, transactions, plans, and reports still show sample data.' }}</span><button @click="flash(isDemoMode ? 'Sign in through the admin API to load live account data.' : 'Only account counts, user profiles, email verification and account status are connected.')">About data <ChevronRight :size="14" /></button></div>
+        <div class="demo-banner"><span class="demo-dot"></span><strong>{{ isDemoMode ? 'Demo preview' : 'Live data' }}</strong><span>{{ isDemoMode ? 'Sample platform data only · No admin API session' : 'Platform totals and the user directory use the connected API.' }}</span><button @click="flash(isDemoMode ? 'Sign in to load live platform data.' : 'Totals cover all time. Other workspaces may be planned features.')">About data <ChevronRight :size="14" /></button></div>
         <div class="page-heading">
           <div class="heading-left"><div class="heading-icon"><component :is="nav.find((n) => n.label === section)?.icon || LayoutDashboard" :size="23" /></div><div><div class="eyebrow">PLATFORM OVERVIEW <span class="eyebrow-dot">·</span> {{ section.toUpperCase() }}</div><h1>{{ mainTitle }}</h1><p>{{ mainSubtitle }}</p></div></div>
-          <div class="heading-actions"><div class="popover-anchor"><button class="date-button" @click="rangeOpen = !rangeOpen"><CalendarDays :size="16" /><span>{{ period }}</span><ChevronDown :size="15" /></button><div v-if="rangeOpen" class="popover range-popover"><button v-for="option in ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year']" :key="option" @click="period = option; rangeOpen = false">{{ option }}</button></div></div><button class="primary-button" @click="exportSummary"><Download :size="16" /><span>Export report</span></button></div>
+          <div class="heading-actions"><div v-if="isDemoMode" class="popover-anchor"><button class="date-button" @click="rangeOpen = !rangeOpen"><CalendarDays :size="16" /><span>{{ period }}</span><ChevronDown :size="15" /></button><div v-if="rangeOpen" class="popover range-popover"><button v-for="option in ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year']" :key="option" @click="period = option; rangeOpen = false">{{ option }}</button></div></div><button v-if="isDemoMode || dataLoaded" class="primary-button" @click="exportSummary"><Download :size="16" /><span>Export report</span></button></div>
         </div>
 
-        <template v-if="section === 'Dashboard'">
+        <PlatformOverview v-if="!isDemoMode && (section === 'Dashboard' || section === 'Reports')"
+          :summary="summary" :users="users" :loading="dataLoading" :failed="dataFailed" :loaded="dataLoaded" :reports="section === 'Reports'"
+          @refresh="loadAdminData" @users="select('Users')" @reports="select('Reports')" @export="exportSummary" />
+        <template v-else-if="section === 'Dashboard'">
           <section class="metric-grid" aria-label="Platform metrics">
             <article class="metric-card metric-purple"><div class="metric-top"><span class="metric-icon"><Users :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> {{ isDemoMode ? '8.5%' : '' }}</span></div><div class="metric-value">{{ isDemoMode ? '12,450' : summary.total.toLocaleString() }}</div><div class="metric-label">Total registered users</div><div class="metric-footer"><span>{{ isDemoMode ? 'sample value' : `${summary.verified.toLocaleString()} verified` }}</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 29 C14 24 16 28 26 18 S42 25 52 13 S67 19 78 9 S96 17 109 3" /></svg></div></article>
             <article class="metric-card metric-green"><div class="metric-top"><span class="metric-icon"><Activity :size="19" /></span><span class="metric-compare"><ArrowUpRight :size="14" /> {{ isDemoMode ? '12.3%' : '' }}</span></div><div class="metric-value">{{ isDemoMode ? '98,750' : summary.transactions.toLocaleString() }}</div><div class="metric-label">Transactions recorded</div><div class="metric-footer"><span>{{ isDemoMode ? 'sample value' : 'all time' }}</span><svg viewBox="0 0 110 36" aria-hidden="true"><path d="M1 30 C12 16 18 25 30 18 S44 24 53 12 S69 18 80 11 S97 15 109 2" /></svg></div></article>
@@ -218,7 +232,14 @@ function exportSummary() {
 
         <template v-else-if="section === 'Users'"><section class="panel module-panel"><div class="module-toolbar"><div><h2>User directory</h2><p>Profile and account status only · no private transaction details</p></div><div class="toolbar-actions"><label class="table-search"><Search :size="16" /><input v-model="query" placeholder="Search users" /></label><button class="outline-button" @click="flash('Directory is limited to account metadata.')"><Filter :size="16" /> Filters</button></div></div><div class="table-scroll"><table class="directory-table"><thead><tr><th>USER</th><th>JOINED</th><th>SUBSCRIPTION</th><th>VERIFICATION</th><th>STATUS</th><th></th></tr></thead><tbody><tr v-for="user in filteredUsers" :key="user.email"><td><div class="user-cell"><span class="user-avatar" :class="user.tone">{{ user.initials }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></div></td><td>{{ user.joined }}</td><td><span class="plan-text">{{ isDemoMode ? user.plan : 'Not available' }}</span></td><td><span v-if="user.emailVerified" class="verified"><BadgeCheck :size="15" /> Verified</span><span v-else>Pending</span></td><td><span class="status-pill" :class="user.status.toLowerCase()"><i></i>{{ user.status }}</span></td><td><button class="row-more" @click="selectedUser = user.name"><MoreHorizontal :size="18" /></button></td></tr></tbody></table></div><div class="table-pagination"><span>Page {{ isDemoMode ? 1 : userPage }} · {{ isDemoMode ? filteredUsers.length : userTotal }} users</span><div><button :disabled="isDemoMode || userPage <= 1" @click="changeUserPage(-1)"><ChevronLeft :size="16" /></button><button class="current-page">{{ isDemoMode ? 1 : userPage }}</button><button :disabled="isDemoMode || userPage * 20 >= userTotal" @click="changeUserPage(1)"><ChevronRight :size="16" /></button></div></div></section></template>
 
-        <template v-else><section class="module-grid"><article class="panel module-summary"><span class="module-icon"><component :is="nav.find((n) => n.label === section)?.icon || LayoutDashboard" :size="20" /></span><h2>{{ section }} overview</h2><p>{{ mainSubtitle }}</p><div class="module-summary-foot"><span class="status-pill active"><i></i> Demo data</span><button class="text-link" @click="flash('This view uses sample data until the admin API endpoints are available.')">View data notes <ChevronRight :size="14" /></button></div></article><article class="panel module-summary"><span class="module-icon blue-module"><Clock3 :size="20" /></span><h2>Ready for API connection</h2><p>Admin screens are mapped to the versioned <code>/api/v1/admin</code> route family from the development plan.</p><div class="endpoint-list"><span v-if="section === 'Reports'">GET /admin/dashboard/summary</span><span v-else-if="section === 'Categories'">GET /admin/categories</span><span v-else-if="section === 'System Logs'">GET /admin/audit-logs</span><span v-else>GET /admin/{{ section.toLowerCase().replaceAll(' ', '-') }}</span></div></article></section><section class="panel coming-soon"><div class="coming-icon"><Sparkles :size="23" /></div><h2>{{ section }} workspace</h2><p>The responsive workspace is in place. Connect the corresponding NestJS admin contracts to load live, permission-filtered data.</p><button class="primary-button" @click="flash('No live admin endpoint is available in the current backend.')">Check API connection <ArrowUpRight :size="15" /></button></section></template>
+        <template v-else>
+          <section class="panel coming-soon">
+            <div class="coming-icon"><component :is="nav.find((item) => item.label === section)?.icon || Sparkles" :size="23" /></div>
+            <h2>{{ section }} workspace</h2>
+            <p>This workspace is planned. Live data and controls are not available yet.</p>
+            <button class="primary-button" @click="select('Dashboard')">Back to dashboard <ArrowRight :size="15" /></button>
+          </section>
+        </template>
 
         <footer class="page-footer"><span>© 2025 Smart Expense Tracker <i>·</i> Admin Console</span><div><span class="health-indicator"><i></i> {{ isDemoMode ? 'Demo environment' : 'Admin session · sample data' }}</span><a href="#privacy" @click.prevent="flash('Privacy policy link will be configured for deployment.')">Privacy</a><a href="#support" @click.prevent="flash('Contact the platform owner for admin support.')">Support</a></div></footer>
       </main>
