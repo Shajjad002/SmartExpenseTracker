@@ -82,7 +82,8 @@ class CategoryAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.13), shape: BoxShape.circle),
+      decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.13), shape: BoxShape.circle),
       child: Icon(categoryIcon(icon), color: c, size: size * 0.5),
     );
   }

@@ -42,7 +42,8 @@ class FakeCategoryRepository implements CategoryRepository {
   }
 
   @override
-  Future<Category> update(String id, {String? name, String? icon, String? color}) =>
+  Future<Category> update(String id,
+          {String? name, String? icon, String? color}) =>
       throw UnimplementedError();
   @override
   Future<Category> archive(String id) => throw UnimplementedError();
@@ -70,14 +71,27 @@ void main() {
 
   test('every seeded system icon name has a Flutter icon', () {
     for (final name in [
-      'restaurant', 'directions_bus', 'shopping_bag', 'receipt_long', 'home', 'local_hospital',
-      'school', 'movie', 'flight', 'category', 'payments', 'storefront', 'trending_up', 'card_giftcard',
+      'restaurant',
+      'directions_bus',
+      'shopping_bag',
+      'receipt_long',
+      'home',
+      'local_hospital',
+      'school',
+      'movie',
+      'flight',
+      'category',
+      'payments',
+      'storefront',
+      'trending_up',
+      'card_giftcard',
     ]) {
       expect(categoryIcons.containsKey(name), isTrue, reason: name);
     }
   });
 
-  testWidgets('list separates default, custom and archived, per type tab', (t) async {
+  testWidgets('list separates default, custom and archived, per type tab',
+      (t) async {
     final repo = FakeCategoryRepository([
       _cat('1', 'Food & Dining', CategoryType.expense, system: true),
       _cat('2', 'Salary', CategoryType.income, system: true),
@@ -91,7 +105,8 @@ void main() {
     expect(find.text('Pets'), findsOneWidget);
     expect(find.text('Archived'), findsOneWidget);
     expect(find.text('Salary'), findsNothing);
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget); // system rows are locked
+    expect(find.byIcon(Icons.lock_outline),
+        findsOneWidget); // system rows are locked
 
     await t.tap(find.text('Income'));
     await t.pumpAndSettle();
@@ -99,15 +114,18 @@ void main() {
     expect(find.text('Pets'), findsNothing);
   });
 
-  testWidgets('form requires a name, then creates with the selected type', (t) async {
+  testWidgets('form requires a name, then creates with the selected type',
+      (t) async {
     final repo = FakeCategoryRepository([]);
-    await t.pumpWidget(_app(repo, const CategoryFormScreen(initialType: CategoryType.income)));
+    await t.pumpWidget(
+        _app(repo, const CategoryFormScreen(initialType: CategoryType.income)));
     await t.tap(find.text('Create category'));
     await t.pump();
     expect(find.text('Category name is required'), findsOneWidget);
     expect(repo.created, isEmpty);
 
-    await t.enterText(find.widgetWithText(TextFormField, 'Category name'), 'Freelance');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Category name'), 'Freelance');
     await t.tap(find.text('Create category'));
     await t.pumpAndSettle();
     expect(repo.created.single['name'], 'Freelance');

@@ -25,7 +25,8 @@ class CategoriesScreen extends ConsumerWidget {
               builder: (ctx) => IconButton(
                 tooltip: 'Add category',
                 icon: const Icon(Icons.add),
-                onPressed: () => _add(ctx, CategoryType.values[DefaultTabController.of(ctx).index]),
+                onPressed: () => _add(ctx,
+                    CategoryType.values[DefaultTabController.of(ctx).index]),
               ),
             ),
           ],
@@ -38,11 +39,16 @@ class CategoriesScreen extends ConsumerWidget {
         body: categories.when(
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(
-            message: e is AppException ? e.message : 'Could not load your categories.',
+            message: e is AppException
+                ? e.message
+                : 'Could not load your categories.',
             onRetry: () => ref.invalidate(categoriesProvider),
           ),
           data: (all) => TabBarView(
-            children: [for (final t in CategoryType.values) _CategoryList(type: t, all: all)],
+            children: [
+              for (final t in CategoryType.values)
+                _CategoryList(type: t, all: all)
+            ],
           ),
         ),
       ),
@@ -76,7 +82,8 @@ class _CategoryList extends StatelessWidget {
             child: Icon(Icons.add, color: AppColors.primary),
           ),
           title: Text('New ${type.label.toLowerCase()} category',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w700, color: AppColors.primary)),
           onTap: () => _add(context, type),
         ),
         if (custom.isNotEmpty) ...[
@@ -87,7 +94,8 @@ class _CategoryList extends StatelessWidget {
         for (final c in system) _CategoryTile(c),
         if (archived.isNotEmpty) ...[
           const _Label('Archived'),
-          for (final c in archived) Opacity(opacity: 0.6, child: _CategoryTile(c)),
+          for (final c in archived)
+            Opacity(opacity: 0.6, child: _CategoryTile(c)),
         ],
       ],
     );
@@ -102,7 +110,9 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 4),
-        child: Text(text, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+        child: Text(text,
+            style: const TextStyle(
+                color: AppColors.muted, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -115,11 +125,14 @@ class _CategoryTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         contentPadding: EdgeInsets.zero,
         leading: CategoryAvatar(icon: category.icon, color: category.color),
-        title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(category.name,
+            style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: category.isSystem
             ? const Icon(Icons.lock_outline, size: 18, color: AppColors.muted)
             : const Icon(Icons.chevron_right, color: AppColors.muted),
         // Default categories are read-only; only custom ones open the editor.
-        onTap: category.isSystem ? null : () => context.push('/categories/${category.id}/edit'),
+        onTap: category.isSystem
+            ? null
+            : () => context.push('/categories/${category.id}/edit'),
       );
 }

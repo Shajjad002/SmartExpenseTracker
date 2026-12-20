@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_expense_tracker/features/transactions/presentation/transactions_screen.dart';
 
 void main() {
-  Future<void> pump(WidgetTester t) => t.pumpWidget(const MaterialApp(home: TransactionsScreen()));
+  Future<void> pump(WidgetTester t) =>
+      t.pumpWidget(const MaterialApp(home: TransactionsScreen()));
 
   testWidgets('Income filter hides expenses', (t) async {
     await pump(t);

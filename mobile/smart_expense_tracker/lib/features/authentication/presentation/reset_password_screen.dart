@@ -15,7 +15,8 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
   final String? initialToken;
 
   @override
-  ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
@@ -42,9 +43,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       _error = null;
     });
     try {
-      await ref
-          .read(authControllerProvider.notifier)
-          .resetPassword(token: _token.text.trim(), newPassword: _password.text);
+      await ref.read(authControllerProvider.notifier).resetPassword(
+          token: _token.text.trim(), newPassword: _password.text);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password updated. Please sign in.')),
@@ -92,7 +92,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               onSubmitted: _submit,
             ),
             const SizedBox(height: 24),
-            BusyButton(label: 'Update password', busy: _busy, onPressed: _submit),
+            BusyButton(
+                label: 'Update password', busy: _busy, onPressed: _submit),
           ],
         ),
       ),

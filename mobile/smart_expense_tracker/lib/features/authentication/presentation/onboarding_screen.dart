@@ -16,12 +16,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _page = 0;
 
   static const _pages = [
-    (Icons.account_balance_wallet_outlined, 'Track every taka',
-        'Record income and expenses across cash, bank and wallet accounts.'),
-    (Icons.pie_chart_outline, 'Understand your spending',
-        'See where your money goes with clear dashboards and reports.'),
-    (Icons.savings_outlined, 'Reach your goals',
-        'Set budgets and savings goals, and stay on top of them.'),
+    (
+      Icons.account_balance_wallet_outlined,
+      'Track every taka',
+      'Record income and expenses across cash, bank and wallet accounts.'
+    ),
+    (
+      Icons.pie_chart_outline,
+      'Understand your spending',
+      'See where your money goes with clear dashboards and reports.'
+    ),
+    (
+      Icons.savings_outlined,
+      'Reach your goals',
+      'Set budgets and savings goals, and stay on top of them.'
+    ),
   ];
 
   @override
@@ -61,9 +70,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: [
                         Icon(icon, size: 96, color: theme.colorScheme.primary),
                         const SizedBox(height: 32),
-                        Text(title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+                        Text(title,
+                            style: theme.textTheme.headlineSmall,
+                            textAlign: TextAlign.center),
                         const SizedBox(height: 12),
-                        Text(body, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+                        Text(body,
+                            style: theme.textTheme.bodyLarge,
+                            textAlign: TextAlign.center),
                       ],
                     ),
                   );

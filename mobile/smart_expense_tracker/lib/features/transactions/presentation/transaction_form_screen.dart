@@ -126,9 +126,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       }
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -177,11 +178,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                         currencyCode: _type == TransactionType.transfer
                             ? _destination?.currencyCode
                             : null);
-                    if (a != null)
+                    if (a != null) {
                       setState(() {
                         _account = a;
                         if (_destination?.id == a.id) _destination = null;
                       });
+                    }
                   }
                 : null),
         if (_type == TransactionType.transfer)
@@ -197,11 +199,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 final a = await showAccountPicker(context,
                     selectedId: _destination?.id ?? tx?.destinationAccountId,
                     excludeId: _account?.id ?? tx?.accountId);
-                if (a != null)
+                if (a != null) {
                   setState(() {
                     _destination = a;
                     _exchangeRate.clear();
                   });
+                }
               }),
         if (_type == TransactionType.transfer &&
             (_destination != null &&

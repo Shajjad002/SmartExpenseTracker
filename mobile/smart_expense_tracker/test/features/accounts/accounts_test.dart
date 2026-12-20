@@ -10,7 +10,9 @@ import 'package:smart_expense_tracker/features/accounts/presentation/accounts_sc
 import 'package:smart_expense_tracker/features/authentication/presentation/auth_controller.dart';
 
 Account _acc(String id, String name, int balance,
-        {String cur = 'BDT', AccountType type = AccountType.cash, bool active = true}) =>
+        {String cur = 'BDT',
+        AccountType type = AccountType.cash,
+        bool active = true}) =>
     Account(
       id: id,
       name: name,
@@ -40,7 +42,12 @@ class FakeAccountRepository implements AccountRepository {
     required int openingBalanceMinor,
   }) async {
     if (createError != null) throw createError!;
-    created.add({'name': name, 'type': type, 'currency': currencyCode, 'opening': openingBalanceMinor});
+    created.add({
+      'name': name,
+      'type': type,
+      'currency': currencyCode,
+      'opening': openingBalanceMinor
+    });
     return _acc('99', name, openingBalanceMinor);
   }
 
@@ -86,7 +93,8 @@ void main() {
     expect(a.rowVersion, 3);
   });
 
-  testWidgets('list shows totals per currency and never mixes currencies', (t) async {
+  testWidgets('list shows totals per currency and never mixes currencies',
+      (t) async {
     final repo = FakeAccountRepository([
       _acc('1', 'Wallet', 100000),
       _acc('2', 'Bank', 50000, type: AccountType.bank),
@@ -117,19 +125,24 @@ void main() {
     expect(find.text('Account name is required'), findsOneWidget);
     expect(repo.created, isEmpty);
 
-    await t.enterText(find.widgetWithText(TextFormField, 'Account name'), 'Wallet');
-    await t.enterText(find.widgetWithText(TextFormField, 'Opening balance'), '-5');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Account name'), 'Wallet');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Opening balance'), '-5');
     await t.tap(find.text('Create account'));
     await t.pump();
-    expect(find.text('Only credit cards can have a negative balance'), findsOneWidget);
+    expect(find.text('Only credit cards can have a negative balance'),
+        findsOneWidget);
     expect(repo.created, isEmpty);
   });
 
   testWidgets('form sends minor units and the chosen type/currency', (t) async {
     final repo = FakeAccountRepository([]);
     await t.pumpWidget(_app(repo, const AccountFormScreen()));
-    await t.enterText(find.widgetWithText(TextFormField, 'Account name'), 'Savings');
-    await t.enterText(find.widgetWithText(TextFormField, 'Opening balance'), '1500.50');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Account name'), 'Savings');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Opening balance'), '1500.50');
     await t.tap(find.widgetWithText(ChoiceChip, 'Bank account'));
     await t.tap(find.widgetWithText(ChoiceChip, 'USD'));
     await t.pump();
@@ -146,11 +159,15 @@ void main() {
 
   testWidgets('form shows the server error (e.g. duplicate name)', (t) async {
     final repo = FakeAccountRepository([])
-      ..createError = const AppException('You already have an account with this name.', statusCode: 409);
+      ..createError = const AppException(
+          'You already have an account with this name.',
+          statusCode: 409);
     await t.pumpWidget(_app(repo, const AccountFormScreen()));
-    await t.enterText(find.widgetWithText(TextFormField, 'Account name'), 'Wallet');
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Account name'), 'Wallet');
     await t.tap(find.text('Create account'));
     await t.pumpAndSettle();
-    expect(find.text('You already have an account with this name.'), findsOneWidget);
+    expect(find.text('You already have an account with this name.'),
+        findsOneWidget);
   });
 }
