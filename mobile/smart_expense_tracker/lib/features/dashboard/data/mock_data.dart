@@ -14,15 +14,23 @@ class TxCategory {
 
 class Cats {
   const Cats._();
-  static const food = TxCategory('Food & Drinks', Icons.restaurant, AppColors.primary);
-  static const shopping = TxCategory('Shopping', Icons.shopping_bag, AppColors.orange);
-  static const transport = TxCategory('Transport', Icons.directions_car, AppColors.pink);
-  static const entertainment = TxCategory('Entertainment', Icons.sports_esports, AppColors.blue);
-  static const others = TxCategory('Others', Icons.more_horiz, AppColors.violet);
-  static const salary = TxCategory('Salary', Icons.account_balance_wallet, AppColors.income);
+  static const food =
+      TxCategory('Food & Drinks', Icons.restaurant, AppColors.primary);
+  static const shopping =
+      TxCategory('Shopping', Icons.shopping_bag, AppColors.orange);
+  static const transport =
+      TxCategory('Transport', Icons.directions_car, AppColors.pink);
+  static const entertainment =
+      TxCategory('Entertainment', Icons.sports_esports, AppColors.blue);
+  static const others =
+      TxCategory('Others', Icons.more_horiz, AppColors.violet);
+  static const salary =
+      TxCategory('Salary', Icons.account_balance_wallet, AppColors.income);
   static const rent = TxCategory('Rent', Icons.home_rounded, AppColors.expense);
-  static const gift = TxCategory('Gift', Icons.card_giftcard, AppColors.expense);
-  static const groceries = TxCategory('Groceries', Icons.shopping_cart_outlined, AppColors.blue);
+  static const gift =
+      TxCategory('Gift', Icons.card_giftcard, AppColors.expense);
+  static const groceries =
+      TxCategory('Groceries', Icons.shopping_cart_outlined, AppColors.blue);
 }
 
 class MockTx {

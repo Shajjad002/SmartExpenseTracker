@@ -96,7 +96,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onSubmitted: _submit,
             ),
             const SizedBox(height: 24),
-            BusyButton(label: 'Create account', busy: _busy, onPressed: _submit),
+            BusyButton(
+                label: 'Create account', busy: _busy, onPressed: _submit),
             const SizedBox(height: 12),
             TextButton(
               onPressed: () => context.go('/login'),

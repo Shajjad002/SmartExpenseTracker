@@ -11,7 +11,8 @@ import 'category_visuals.dart';
 
 /// Create (categoryId == null) or edit a custom category. The type is fixed after creation.
 class CategoryFormScreen extends ConsumerStatefulWidget {
-  const CategoryFormScreen({super.key, this.categoryId, this.initialType = CategoryType.expense});
+  const CategoryFormScreen(
+      {super.key, this.categoryId, this.initialType = CategoryType.expense});
 
   final String? categoryId;
   final CategoryType initialType;
@@ -54,9 +55,11 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     final original = _original;
     await _run(() async {
       if (original != null) {
-        await notifier.updateCategory(original.id, name: _name.text.trim(), icon: _icon, color: _color);
+        await notifier.updateCategory(original.id,
+            name: _name.text.trim(), icon: _icon, color: _color);
       } else {
-        await notifier.create(name: _name.text.trim(), type: _type, icon: _icon, color: _color);
+        await notifier.create(
+            name: _name.text.trim(), type: _type, icon: _icon, color: _color);
       }
     });
   }
@@ -66,14 +69,21 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete category?'),
-        content: Text('"${c.name}" will be removed. Categories used by transactions cannot be deleted; archive them instead.'),
+        content: Text(
+            '"${c.name}" will be removed. Categories used by transactions cannot be deleted; archive them instead.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete')),
         ],
       ),
     );
-    if (ok == true) await _run(() => ref.read(categoriesProvider.notifier).delete(c.id));
+    if (ok == true) {
+      await _run(() => ref.read(categoriesProvider.notifier).delete(c.id));
+    }
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -99,13 +109,17 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         body: ref.watch(categoriesProvider).when(
               loading: () => const LoadingView(),
               error: (e, _) => ErrorView(
-                message: e is AppException ? e.message : 'Could not load this category.',
+                message: e is AppException
+                    ? e.message
+                    : 'Could not load this category.',
                 onRetry: () => ref.invalidate(categoriesProvider),
               ),
               data: (all) {
-                final matches = all.where((c) => c.id == widget.categoryId && !c.isSystem);
+                final matches =
+                    all.where((c) => c.id == widget.categoryId && !c.isSystem);
                 if (matches.isEmpty) {
-                  return const EmptyView(icon: Icons.search_off, title: 'Category not found');
+                  return const EmptyView(
+                      icon: Icons.search_off, title: 'Category not found');
                 }
                 _load(matches.first);
                 return _form(context);
@@ -135,7 +149,8 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               decoration: const InputDecoration(labelText: 'Category name'),
               onChanged: (_) => setState(() {}),
               validator: (v) =>
-                  Validators.required(v, 'Category name') ?? Validators.maxLength(v, 100, 'Category name'),
+                  Validators.required(v, 'Category name') ??
+                  Validators.maxLength(v, 100, 'Category name'),
             ),
           ),
           const SizedBox(height: 20),
@@ -174,7 +189,9 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                       decoration: BoxDecoration(
                         color: categoryColor(hex),
                         shape: BoxShape.circle,
-                        border: _color == hex ? Border.all(color: AppColors.ink, width: 3) : null,
+                        border: _color == hex
+                            ? Border.all(color: AppColors.ink, width: 3)
+                            : null,
                       ),
                     ),
                   ),
@@ -201,13 +218,17 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: _icon == entry.key ? AppColors.primarySoft : Colors.white,
+                        color: _icon == entry.key
+                            ? AppColors.primarySoft
+                            : Colors.white,
                         border: _icon == entry.key
                             ? Border.all(color: AppColors.primary, width: 2)
                             : null,
                       ),
                       child: Icon(entry.value,
-                          color: _icon == entry.key ? AppColors.primary : AppColors.muted),
+                          color: _icon == entry.key
+                              ? AppColors.primary
+                              : AppColors.muted),
                     ),
                   ),
                 ),
@@ -221,7 +242,10 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           FilledButton(
             onPressed: _busy ? null : _save,
             child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5))
                 : Text(_isEdit ? 'Save changes' : 'Create category'),
           ),
           if (original != null) ...[
@@ -230,15 +254,23 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               onPressed: _busy
                   ? null
                   : () => _run(() => original.isActive
-                      ? ref.read(categoriesProvider.notifier).archive(original.id)
-                      : ref.read(categoriesProvider.notifier).restore(original.id)),
-              icon: Icon(original.isActive ? Icons.archive_outlined : Icons.unarchive_outlined),
-              label: Text(original.isActive ? 'Archive category' : 'Restore category'),
+                      ? ref
+                          .read(categoriesProvider.notifier)
+                          .archive(original.id)
+                      : ref
+                          .read(categoriesProvider.notifier)
+                          .restore(original.id)),
+              icon: Icon(original.isActive
+                  ? Icons.archive_outlined
+                  : Icons.unarchive_outlined),
+              label: Text(
+                  original.isActive ? 'Archive category' : 'Restore category'),
             ),
             TextButton.icon(
               onPressed: _busy ? null : () => _confirmDelete(original),
               icon: const Icon(Icons.delete_outline, color: AppColors.expense),
-              label: const Text('Delete category', style: TextStyle(color: AppColors.expense)),
+              label: const Text('Delete category',
+                  style: TextStyle(color: AppColors.expense)),
             ),
           ],
         ],

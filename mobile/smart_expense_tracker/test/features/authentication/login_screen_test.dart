@@ -15,8 +15,11 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<AuthUser> login(String email, String password) async {
     loginCalls++;
-    if (fail) throw const AppException('Invalid email or password.', statusCode: 401);
-    return const AuthUser(id: '1', fullName: 'Test', email: 'a@b.co', emailVerified: false);
+    if (fail) {
+      throw const AppException('Invalid email or password.', statusCode: 401);
+    }
+    return const AuthUser(
+        id: '1', fullName: 'Test', email: 'a@b.co', emailVerified: false);
   }
 
   @override
@@ -24,14 +27,18 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<AuthUser> currentUser() => throw UnimplementedError();
   @override
-  Future<AuthUser> register({required String fullName, required String email, required String password}) =>
+  Future<AuthUser> register(
+          {required String fullName,
+          required String email,
+          required String password}) =>
       throw UnimplementedError();
   @override
   Future<void> logout() async {}
   @override
   Future<void> forgotPassword(String email) async {}
   @override
-  Future<void> resetPassword({required String token, required String newPassword}) async {}
+  Future<void> resetPassword(
+      {required String token, required String newPassword}) async {}
   @override
   Future<void> verifyEmail(String token) async {}
   @override
@@ -52,7 +59,9 @@ Widget _app(FakeAuthRepository repo) => ProviderScope(
     );
 
 void main() {
-  testWidgets('shows validation errors and does not call the API when the form is empty', (tester) async {
+  testWidgets(
+      'shows validation errors and does not call the API when the form is empty',
+      (tester) async {
     final repo = FakeAuthRepository();
     await tester.pumpWidget(_app(repo));
 
@@ -64,12 +73,15 @@ void main() {
     expect(repo.loginCalls, 0);
   });
 
-  testWidgets('shows the server error message when login fails', (tester) async {
+  testWidgets('shows the server error message when login fails',
+      (tester) async {
     final repo = FakeAuthRepository()..fail = true;
     await tester.pumpWidget(_app(repo));
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'Passw0rd123');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'), 'Passw0rd123');
     await tester.tap(find.text('Sign in').last);
     await tester.pumpAndSettle();
 

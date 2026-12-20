@@ -1,3 +1,6 @@
+//import 'package:material_ui/material_ui.dart';
+
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -30,7 +33,8 @@ class AccountAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.13), shape: BoxShape.circle),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.13), shape: BoxShape.circle),
       child: Icon(accountTypeIcon(type), color: color, size: size * 0.5),
     );
   }

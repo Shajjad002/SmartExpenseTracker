@@ -8,7 +8,11 @@ import '../../data/mock_data.dart';
 
 /// White rounded surface with the soft purple shadow used across the design.
 class SoftCard extends StatelessWidget {
-  const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color});
+  const SoftCard(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(16),
+      this.color});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? color;
@@ -19,7 +23,12 @@ class SoftCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color ?? AppColors.surface,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: const [BoxShadow(color: AppColors.cardShadow, blurRadius: 16, offset: Offset(0, 6))],
+          boxShadow: const [
+            BoxShadow(
+                color: AppColors.cardShadow,
+                blurRadius: 16,
+                offset: Offset(0, 6))
+          ],
         ),
         child: child,
       );
@@ -37,12 +46,17 @@ class SectionHeader extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             if (action != null)
               InkWell(
                 onTap: onAction,
                 child: Text('$action  →',
-                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(
+                        color: AppColors.primary, fontWeight: FontWeight.w600)),
               ),
           ],
         ),
@@ -67,7 +81,11 @@ class CategoryIcon extends StatelessWidget {
 }
 
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({super.key, required this.tx, required this.subtitle, this.colorExpense = false});
+  const TransactionTile(
+      {super.key,
+      required this.tx,
+      required this.subtitle,
+      this.colorExpense = false});
   final MockTx tx;
   final String subtitle;
 
@@ -76,7 +94,9 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amountColor = tx.isIncome ? AppColors.income : (colorExpense ? AppColors.expense : AppColors.ink);
+    final amountColor = tx.isIncome
+        ? AppColors.income
+        : (colorExpense ? AppColors.expense : AppColors.ink);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -87,14 +107,21 @@ class TransactionTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tx.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(tx.title,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(subtitle,
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),
           Text(formatMoney(tx.amountMinor, showSign: true),
-              style: TextStyle(color: amountColor, fontSize: 16, fontWeight: FontWeight.w800)),
+              style: TextStyle(
+                  color: amountColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800)),
         ],
       ),
     );
@@ -102,7 +129,12 @@ class TransactionTile extends StatelessWidget {
 }
 
 class DonutChart extends StatelessWidget {
-  const DonutChart({super.key, required this.data, required this.centerTop, required this.centerBottom, this.size = 170});
+  const DonutChart(
+      {super.key,
+      required this.data,
+      required this.centerTop,
+      required this.centerBottom,
+      this.size = 170});
   final List<CategorySpend> data;
   final String centerTop;
   final String centerBottom;
@@ -117,13 +149,19 @@ class DonutChart extends StatelessWidget {
           children: [
             CustomPaint(
               size: Size.square(size),
-              painter: _DonutPainter([for (final d in data) d.amountMinor.toDouble()], [for (final d in data) d.category.color]),
+              painter: _DonutPainter(
+                  [for (final d in data) d.amountMinor.toDouble()],
+                  [for (final d in data) d.category.color]),
             ),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(centerTop, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                Text(centerBottom, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                Text(centerTop,
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(centerBottom,
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 12)),
               ],
             ),
           ],
@@ -160,7 +198,8 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) => old.values != values || old.colors != colors;
+  bool shouldRepaint(_DonutPainter old) =>
+      old.values != values || old.colors != colors;
 }
 
 class Sparkline extends StatelessWidget {
@@ -169,7 +208,8 @@ class Sparkline extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _SparkPainter(points, color), size: const Size(120, 50));
+  Widget build(BuildContext context) => CustomPaint(
+      painter: _SparkPainter(points, color), size: const Size(120, 50));
 }
 
 class _SparkPainter extends CustomPainter {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+//import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,7 +12,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -34,7 +36,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _error = null;
     });
     try {
-      await ref.read(authControllerProvider.notifier).forgotPassword(_email.text.trim());
+      await ref
+          .read(authControllerProvider.notifier)
+          .forgotPassword(_email.text.trim());
       if (mounted) setState(() => _sent = true);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -49,7 +53,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       return AuthScaffold(
         showBack: true,
         title: 'Check your email',
-        subtitle: 'If an account exists for ${_email.text.trim()}, we have sent a reset link.',
+        subtitle:
+            'If an account exists for ${_email.text.trim()}, we have sent a reset link.',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -57,7 +62,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               onPressed: () => context.push('/reset-password'),
               child: const Text('I have a reset code'),
             ),
-            TextButton(onPressed: () => context.go('/login'), child: const Text('Back to sign in')),
+            TextButton(
+                onPressed: () => context.go('/login'),
+                child: const Text('Back to sign in')),
           ],
         ),
       );
@@ -81,7 +88,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               decoration: const InputDecoration(labelText: 'Email'),
             ),
             const SizedBox(height: 24),
-            BusyButton(label: 'Send reset link', busy: _busy, onPressed: _submit),
+            BusyButton(
+                label: 'Send reset link', busy: _busy, onPressed: _submit),
           ],
         ),
       ),
