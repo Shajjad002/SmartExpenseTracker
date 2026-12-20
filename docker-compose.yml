@@ -1,32 +1,38 @@
-# Local development stack: SQL Server + API.
+# Local development stack: MongoDB + API.
 # Usage: copy .env.compose.example to .env, then `docker compose up --build`.
 services:
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-    ports: ["3314:1433"]
-    volumes: [sqldata:/var/opt/mssql]
+  mongodb:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: [mongodata:/data/db]
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - 'try { if (db.hello().isWritablePrimary) quit(0); rs.initiate({_id:"rs0",members:[{_id:0,host:"mongodb:27017"}]}); quit(1) } catch (e) { quit(1) }'
       interval: 10s
       timeout: 5s
+      start_period: 30s
       retries: 12
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    init: true
     depends_on:
-      sqlserver: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
     environment:
       NODE_ENV: development
       PORT: 3000
-      DB_HOST: sqlserver
-      DB_USER: sa
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_TYPE: mongodb
+      DB_HOST: mongodb
       DB_NAME: SmartExpenseTrackerDB
-      DB_TRUST_SERVER_CERTIFICATE: "true"
-      DB_MIGRATIONS_RUN: "true"
+      MONGODB_URI: mongodb://mongodb:27017/SmartExpenseTrackerDB?replicaSet=rs0
+      MONGODB_DB_NAME: SmartExpenseTrackerDB
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       MAIL_PROVIDER: ${MAIL_PROVIDER:-}
@@ -35,11 +41,17 @@ services:
       AUTH_LINK_BASE_URL: ${AUTH_LINK_BASE_URL:-smartexpensetracker://auth}
       ATTACHMENT_STORAGE_DIR: /app/data/private-attachments
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
-    ports: ["3001:3000"]
+    ports:
+      - "${API_HOST_PORT:-3001}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health/ready"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
     volumes: [attachmentdata:/app/data/private-attachments]
-    # Create the database if missing, then start (migrations run on boot via DB_MIGRATIONS_RUN).
-    command: ["sh", "-c", "node dist/scripts/ensure-database.js && node dist/main.js"]
+    command: ["node", "dist/main.js"]
 
 volumes:
-  sqldata:
+  mongodata:
   attachmentdata:
