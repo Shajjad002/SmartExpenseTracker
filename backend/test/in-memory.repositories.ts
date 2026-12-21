@@ -60,6 +60,29 @@ export class InMemoryUserRepository implements IUserRepository {
   async update(id: string, patch: UserPatch) {
     Object.assign(this.users.get(id)!, patch);
   }
+  async listForAdmin(search: string, page: number, pageSize: number) {
+    const q = search.toLowerCase();
+    const all = [...this.users.values()].filter((u) =>
+      `${u.fullName} ${u.email}`.toLowerCase().includes(q),
+    );
+    const items = all.slice((page - 1) * pageSize, page * pageSize).map((u) => ({
+      id: u.id,
+      fullName: u.fullName,
+      email: u.email,
+      isActive: u.isActive,
+      emailVerified: !!u.emailVerifiedAt,
+      createdAt: u.createdAt,
+    }));
+    return { items, total: all.length };
+  }
+  async adminUserCounts() {
+    const all = [...this.users.values()];
+    return {
+      total: all.length,
+      active: all.filter((u) => u.isActive).length,
+      verified: all.filter((u) => u.emailVerifiedAt).length,
+    };
+  }
   async getSettings(userId: string) {
     return this.settings.get(userId) ?? null;
   }

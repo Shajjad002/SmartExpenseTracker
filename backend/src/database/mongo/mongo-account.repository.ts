@@ -8,7 +8,7 @@ import {
   MovementTotals,
   NewAccount,
 } from '../../accounts/account.repository';
-import { fromScaled, normalizeDecimal, toScaled } from '../../common/decimal.util';
+import { normalizeDecimal } from '../../common/decimal.util';
 import { DuplicateNameError, isUniqueViolation } from '../../common/persistence-errors';
 import { toAccount } from './mappers';
 import { toObjectId } from './mongo.util';
@@ -63,7 +63,10 @@ export class MongoAccountRepository implements IAccountRepository {
     const uid = toObjectId(userId);
     const oid = toObjectId(id);
     if (!uid || !oid) return null;
-    const doc = await this.accounts.findOne({ _id: oid, userId: uid, isDeleted: false }).lean().exec();
+    const doc = await this.accounts
+      .findOne({ _id: oid, userId: uid, isDeleted: false })
+      .lean()
+      .exec();
     return doc ? toAccount(doc) : null;
   }
 
@@ -133,23 +136,26 @@ export class MongoAccountRepository implements IAccountRepository {
     const oids = ids.map((id) => toObjectId(id)).filter((v): v is Types.ObjectId => v !== null);
     if (!uid || oids.length === 0) return totals;
 
+    // Summed inside MongoDB so ledger rows never travel to Node. Amounts are stored as strings;
+    // $toDecimal gives exact Decimal128 arithmetic (34 digits, ample for DECIMAL(19,4)).
+    const sumSide = (side: 'Credit' | 'Debit') => ({
+      $sum: {
+        $cond: [{ $eq: ['$entrySide', side] }, { $toDecimal: '$amount' }, { $toDecimal: '0' }],
+      },
+    });
     const rows = await this.ledger
-      .find({ userId: uid, accountId: { $in: oids } })
-      .select({ accountId: 1, entrySide: 1, amount: 1 })
-      .lean()
+      .aggregate<{ _id: Types.ObjectId; credits: string; debits: string }>([
+        { $match: { userId: uid, accountId: { $in: oids } } },
+        { $group: { _id: '$accountId', credits: sumSide('Credit'), debits: sumSide('Debit') } },
+        { $project: { credits: { $toString: '$credits' }, debits: { $toString: '$debits' } } },
+      ])
       .exec();
 
-    const buckets = new Map<string, { credits: bigint; debits: bigint }>();
     for (const row of rows) {
-      const key = String(row.accountId);
-      const bucket = buckets.get(key) ?? { credits: 0n, debits: 0n };
-      const scaled = toScaled(row.amount);
-      if (row.entrySide === 'Credit') bucket.credits += scaled;
-      else bucket.debits += scaled;
-      buckets.set(key, bucket);
-    }
-    for (const [accountId, b] of buckets) {
-      totals.set(accountId, { credits: fromScaled(b.credits), debits: fromScaled(b.debits) });
+      totals.set(String(row._id), {
+        credits: normalizeDecimal(row.credits),
+        debits: normalizeDecimal(row.debits),
+      });
     }
     return totals;
   }

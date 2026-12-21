@@ -7,6 +7,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
+import { AppLinksController } from './app-links/app-links.controller';
 import { AccountsModule } from './accounts/accounts.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
@@ -64,6 +65,7 @@ function databaseModule() {
     CategoriesModule,
     TransactionsModule,
   ],
+  controllers: [AppLinksController],
   // Order matters: throttle first, then authenticate (AuthModule registers its own JwtAuthGuard).
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
