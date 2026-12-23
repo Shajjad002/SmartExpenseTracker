@@ -3,6 +3,7 @@ import { DataSourceOptions } from 'typeorm';
 import { AccountEntity } from '../accounts/account.entity';
 import { RefreshTokenEntity, UserTokenEntity } from '../auth/auth-token.entities';
 import { CategoryEntity } from '../categories/category.entity';
+import { PlanningEntity } from '../planning/planning.entity';
 import type { AppConfig } from '../config/configuration';
 import { LedgerEntryEntity } from '../transactions/ledger-entry.entity';
 import { TransactionEntity } from '../transactions/transaction.entity';
@@ -16,6 +17,7 @@ export const ENTITIES = [
   UserTokenEntity,
   AccountEntity,
   CategoryEntity,
+  PlanningEntity,
   TransactionEntity,
   LedgerEntryEntity,
 ];

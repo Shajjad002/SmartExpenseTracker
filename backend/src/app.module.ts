@@ -19,6 +19,7 @@ import { buildTypeOrmOptions } from './database/typeorm.config';
 import { HealthModule } from './health/health.module';
 import { MailModule } from './mail/mail.module';
 import { TransactionsModule } from './transactions/transactions.module';
+import { PlanningModule } from './planning/planning.module';
 import { UsersModule } from './users/users.module';
 
 function databaseModule() {
@@ -64,6 +65,7 @@ function databaseModule() {
     AccountsModule,
     CategoriesModule,
     TransactionsModule,
+    PlanningModule,
   ],
   controllers: [AppLinksController],
   // Order matters: throttle first, then authenticate (AuthModule registers its own JwtAuthGuard).
