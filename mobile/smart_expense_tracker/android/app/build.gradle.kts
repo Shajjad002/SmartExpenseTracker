@@ -27,6 +27,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Set with ORG_GRADLE_PROJECT_AUTH_LINK_HOST=links.yourdomain.com (host only).
+        manifestPlaceholders["authLinkHost"] =
+            (project.findProperty("AUTH_LINK_HOST") as String?) ?: "auth.example.invalid"
     }
 
     buildTypes {

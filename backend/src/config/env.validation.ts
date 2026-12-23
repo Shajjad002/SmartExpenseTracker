@@ -26,9 +26,10 @@ export function validateEnv(env: Record<string, unknown>): Record<string, unknow
     if (!/^https:\/\//i.test((env.APP_BASE_URL as string) ?? ''))
       errors.push('APP_BASE_URL must use HTTPS in production');
     const authLinks = (env.AUTH_LINK_BASE_URL as string) ?? '';
-    if (!/^https:\/\//i.test(authLinks) && !/^smartexpensetracker:\/\/auth$/i.test(authLinks))
+    // Any app can claim a custom scheme and capture reset tokens; only a verified HTTPS domain is safe.
+    if (!/^https:\/\/[a-z0-9.-]+$/i.test(authLinks))
       errors.push(
-        'AUTH_LINK_BASE_URL must be an HTTPS app-link domain or smartexpensetracker://auth in production',
+        'AUTH_LINK_BASE_URL must be an HTTPS app-link origin (no path or trailing slash) in production',
       );
     if (String(env.DB_TRUST_SERVER_CERTIFICATE ?? '').toLowerCase() === 'true')
       errors.push('DB_TRUST_SERVER_CERTIFICATE must be false in production');
