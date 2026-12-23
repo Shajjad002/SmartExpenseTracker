@@ -14,6 +14,13 @@ const configuration = () => {
     appBaseUrl: process.env.APP_BASE_URL ?? 'http://localhost:3000',
     authLinkBaseUrl:
       process.env.AUTH_LINK_BASE_URL ?? process.env.APP_BASE_URL ?? 'http://localhost:3000',
+    appLinks: {
+      androidCertSha256: (process.env.ANDROID_CERT_SHA256 ?? '')
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+      appleTeamId: (process.env.APPLE_TEAM_ID ?? '').trim(),
+    },
     mail: {
       provider: process.env.MAIL_PROVIDER ?? '',
       from: process.env.MAIL_FROM ?? '',

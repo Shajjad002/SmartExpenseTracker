@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
 import PlatformOverview from '../components/PlatformOverview.vue'
+import WorkspaceView from '../components/WorkspaceView.vue'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, Bell, CalendarDays,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, CreditCard, Download,
@@ -12,6 +13,7 @@ import {
 } from '@lucide/vue'
 
 type Section = 'Dashboard' | 'Users' | 'Transactions' | 'Categories' | 'Budgets' | 'Goals' | 'Reports' | 'Settings' | 'System Logs'
+type Workspace = Exclude<Section, 'Dashboard' | 'Users' | 'Reports'>
 const section = ref<Section>('Dashboard')
 const query = ref('')
 const period = ref('Last 30 days')
@@ -232,14 +234,10 @@ function exportSummary() {
 
         <template v-else-if="section === 'Users'"><section class="panel module-panel"><div class="module-toolbar"><div><h2>User directory</h2><p>Profile and account status only · no private transaction details</p></div><div class="toolbar-actions"><label class="table-search"><Search :size="16" /><input v-model="query" placeholder="Search users" /></label><button class="outline-button" @click="flash('Directory is limited to account metadata.')"><Filter :size="16" /> Filters</button></div></div><div class="table-scroll"><table class="directory-table"><thead><tr><th>USER</th><th>JOINED</th><th>SUBSCRIPTION</th><th>VERIFICATION</th><th>STATUS</th><th></th></tr></thead><tbody><tr v-for="user in filteredUsers" :key="user.email"><td><div class="user-cell"><span class="user-avatar" :class="user.tone">{{ user.initials }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></div></td><td>{{ user.joined }}</td><td><span class="plan-text">{{ isDemoMode ? user.plan : 'Not available' }}</span></td><td><span v-if="user.emailVerified" class="verified"><BadgeCheck :size="15" /> Verified</span><span v-else>Pending</span></td><td><span class="status-pill" :class="user.status.toLowerCase()"><i></i>{{ user.status }}</span></td><td><button class="row-more" @click="selectedUser = user.name"><MoreHorizontal :size="18" /></button></td></tr></tbody></table></div><div class="table-pagination"><span>Page {{ isDemoMode ? 1 : userPage }} · {{ isDemoMode ? filteredUsers.length : userTotal }} users</span><div><button :disabled="isDemoMode || userPage <= 1" @click="changeUserPage(-1)"><ChevronLeft :size="16" /></button><button class="current-page">{{ isDemoMode ? 1 : userPage }}</button><button :disabled="isDemoMode || userPage * 20 >= userTotal" @click="changeUserPage(1)"><ChevronRight :size="16" /></button></div></div></section></template>
 
-        <template v-else>
-          <section class="panel coming-soon">
-            <div class="coming-icon"><component :is="nav.find((item) => item.label === section)?.icon || Sparkles" :size="23" /></div>
-            <h2>{{ section }} workspace</h2>
-            <p>This workspace is planned. Live data and controls are not available yet.</p>
-            <button class="primary-button" @click="select('Dashboard')">Back to dashboard <ArrowRight :size="15" /></button>
-          </section>
-        </template>
+        <PlatformOverview v-else-if="section === 'Reports'" :summary="{ total: 12450, active: 8204, verified: 11000, transactions: 98750 }"
+          :users="users" :loading="false" :failed="false" :loaded="true" reports @export="exportSummary" />
+        <WorkspaceView v-else :workspace="section as Workspace" :transactions="isDemoMode ? 98750 : summary.transactions"
+          :loaded="isDemoMode || dataLoaded" :demo="isDemoMode" @dashboard="select('Dashboard')" @export="exportSummary" />
 
         <footer class="page-footer"><span>© 2025 Smart Expense Tracker <i>·</i> Admin Console</span><div><span class="health-indicator"><i></i> {{ isDemoMode ? 'Demo environment' : 'Admin session · sample data' }}</span><a href="#privacy" @click.prevent="flash('Privacy policy link will be configured for deployment.')">Privacy</a><a href="#support" @click.prevent="flash('Contact the platform owner for admin support.')">Support</a></div></footer>
       </main>

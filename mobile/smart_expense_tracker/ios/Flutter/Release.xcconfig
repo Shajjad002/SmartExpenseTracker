@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+// Universal Link host; override in the git-ignored or CI-written AuthLink.xcconfig.
+AUTH_LINK_HOST=auth.example.invalid
+#include? "AuthLink.xcconfig"

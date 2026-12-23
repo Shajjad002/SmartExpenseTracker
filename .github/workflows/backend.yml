@@ -15,7 +15,16 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run build
+      - name: Start MongoDB replica set
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
+          until docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1})'; do sleep 1; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
       - run: npm run test:all -- --coverage
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+          # The MongoDB driver uses dynamic import(), which Jest only allows with this flag.
+          NODE_OPTIONS: --experimental-vm-modules
       - name: Dependency audit (production deps)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
