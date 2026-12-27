@@ -67,6 +67,36 @@ Admin access tokens are issued after login only when the user's email is verifie
 
 Receipt uploads accept valid PDF/JPEG/PNG/WebP files up to 5 MB. Files live under `ATTACHMENT_STORAGE_DIR`; a persistent private volume is required. The API generates its own storage key and never accepts a path from the client.
 
+# Dashboard (protected)
+
+`GET /dashboard?month=YYYY-MM` (month defaults to the current UTC month). All figures are derived per user from posted ledger-backed transactions. **Transfers and voided transactions never count as income or expense.** Currencies are never summed together; every figure is grouped and labelled by ISO currency code.
+
+| Field | Meaning |
+|---|---|
+| `accounts` | The user's non-archived accounts with their ledger-derived `currentBalance`. |
+| `balances` | `[{currency, balance}]` — total account balance for each currency (opening balances + ledger movements), no cross-currency conversion. |
+| `currencies` | `[{currency, income, expense, netCashFlow, categories, incomeCategories}]` for the selected month. `categories` is the expense breakdown and `incomeCategories` the income breakdown; each row is `{categoryId, name, icon, color, amount}` (unknown/uncategorised rows have `categoryId: null`, `name: "Uncategorized"`). |
+| `trend` | `[{month, currency, income, expense, netCashFlow}]` — a continuous six-month series ending at the selected month, for each currency with posted income/expense activity in that window. |
+| `budgets` | The selected month's budgets with `spent` and `thresholdReached` computed against eligible expenses (transfers excluded). |
+| `recent` | Up to five latest transactions of the selected month (all types, including voided ones for transparency). |
+
+Amounts are decimal strings with four decimals. Example:
+
+```json
+{
+  "month": "2026-11",
+  "balances": [{ "currency": "BDT", "balance": "85000.0000" }],
+  "currencies": [{
+    "currency": "BDT", "income": "50000.0000", "expense": "25000.0000", "netCashFlow": "25000.0000",
+    "categories": [{ "categoryId": "1", "name": "Food", "icon": "restaurant", "color": "#FF8A1F", "amount": "8000.0000" }],
+    "incomeCategories": [{ "categoryId": "2", "name": "Salary", "icon": "payments", "color": "#0E9F6E", "amount": "50000.0000" }]
+  }],
+  "trend": [{ "month": "2026-11", "currency": "BDT", "income": "50000.0000", "expense": "25000.0000", "netCashFlow": "25000.0000" }],
+  "budgets": [{ "id": "1", "name": "Monthly budget", "currency": "BDT", "target": "30000", "spent": "25000.0000", "threshold": 80, "thresholdReached": true }],
+  "recent": []
+}
+```
+
 # Sprint 3 — Accounts & Categories (protected)
 
 Every route requires a Bearer token. The owner is always taken from the token: no request accepts a `userId`, and unknown body fields are rejected with 400. A record that belongs to someone else is reported as **404**, exactly like a missing one. Route ids must be positive integers (otherwise 400).
