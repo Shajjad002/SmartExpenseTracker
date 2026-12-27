@@ -1,4 +1,5 @@
 import { AccountsModule } from '../accounts/accounts.module';
+import { CategoriesModule } from '../categories/categories.module';
 import { DashboardController } from './dashboard.controller';
 import {
   Body,
@@ -62,7 +63,7 @@ class PlanningController {
       currency: dto.currency,
       target: dto.target,
       saved: dto.saved ?? '0',
-      categoryId: kind === 'budgets' ? dto.categoryId ?? null : null,
+      categoryId: kind === 'budgets' ? (dto.categoryId ?? null) : null,
       threshold: dto.threshold ?? 80,
       month: kind === 'budgets' ? dto.month! : null,
     });
@@ -104,6 +105,7 @@ const mongo = (process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb';
 @Module({
   imports: [
     AccountsModule,
+    CategoriesModule,
     mongo
       ? MongooseModule.forFeature([{ name: PLANNING_MODEL, schema: PlanningSchema }])
       : TypeOrmModule.forFeature([PlanningEntity]),
@@ -117,6 +119,3 @@ const mongo = (process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb';
   ],
 })
 export class PlanningModule {}
-
-
-
