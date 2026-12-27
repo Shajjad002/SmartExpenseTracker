@@ -1,10 +1,10 @@
 # Smart Expense Tracker
 
 Cross-platform personal finance app. **Flutter** (Android + iOS) · **NestJS + TypeScript** API · **SQL Server**.
-Full plan: see the development plan; implementation status: [Sprint 1–2](docs/Sprint-1-2-Status.md) · [Sprint 3](docs/Sprint-3-Status.md) · [Sprint 4](docs/Sprint-4-Status.md).
+Full plan: see the development plan; implementation status: [Sprint 1–2](docs/Sprint-1-2-Status.md) · [Sprint 3](docs/Sprint-3-Status.md) · [Sprint 4](docs/Sprint-4-Status.md) · [Sprint 5](docs/Sprint-5-Status.md).
 
 ```
-backend/    NestJS API (auth, users, accounts, categories, health; entities for transactions/ledger)
+backend/    NestJS API (auth, users, accounts, categories, transactions/ledger, dashboard, budgets, admin, health)
 mobile/     Flutter app (smart_expense_tracker/)
 database/   DB notes (migrations live in backend/src/database/migrations)
 docs/       API spec, ADRs, status
