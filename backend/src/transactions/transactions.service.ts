@@ -1,4 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { DashboardController } from '../planning/dashboard.controller';
+import { Inject, Injectable, NotFoundException, Optional, Logger } from '@nestjs/common';
 import { ITransactionRepository, TRANSACTION_REPOSITORY } from './transaction.repository';
 import {
   CreateTransactionDto,
@@ -12,6 +13,7 @@ export class TransactionsService {
   constructor(
     @Inject(TRANSACTION_REPOSITORY) private readonly repo: ITransactionRepository,
     private readonly receipts: ReceiptStorageService,
+    @Optional() private readonly dashboard?: DashboardController,
   ) {}
 
   list(userId: string, query: ListTransactionsQuery) {
@@ -22,12 +24,34 @@ export class TransactionsService {
     return this.repo.get(userId, id);
   }
 
-  create(userId: string, dto: CreateTransactionDto) {
-    return this.repo.create(userId, dto);
+  private async checkBudgets(userId: string, date: Date | string) {
+    if (!this.dashboard) return;
+    try {
+      await this.dashboard.summary(
+        { userId } as Parameters<DashboardController['summary']>[0],
+        new Date(date).toISOString().slice(0, 7),
+      );
+    } catch {
+      Logger.warn(
+        'Budget alert evaluation failed; it will retry when the dashboard is opened.',
+        TransactionsService.name,
+      );
+    }
   }
 
-  update(userId: string, id: string, dto: UpdateTransactionDto) {
-    return this.repo.update(userId, id, dto);
+  async create(userId: string, dto: CreateTransactionDto) {
+    const result = await this.repo.create(userId, dto);
+    await this.checkBudgets(userId, result.transactionDate);
+    return result;
+  }
+
+  async update(userId: string, id: string, dto: UpdateTransactionDto) {
+    const previous = await this.repo.get(userId, id);
+    const result = await this.repo.update(userId, id, dto);
+    await this.checkBudgets(userId, previous.transactionDate);
+    if (new Date(previous.transactionDate).getTime() !== new Date(result.transactionDate).getTime())
+      await this.checkBudgets(userId, result.transactionDate);
+    return result;
   }
 
   void(userId: string, id: string) {
@@ -68,3 +92,4 @@ export class TransactionsService {
     );
   }
 }
+

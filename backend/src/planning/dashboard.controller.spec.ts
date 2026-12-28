@@ -68,6 +68,8 @@ describe('Dashboard summary', () => {
       list: jest.fn().mockResolvedValue({ items, total: items.length, pageSize: 100 }),
     };
     const planning = {
+      claimAlert: jest.fn().mockResolvedValue(undefined),
+      readAlert: jest.fn().mockResolvedValue(true),
       list: jest.fn().mockResolvedValue([
         {
           id: '1',
@@ -124,6 +126,16 @@ describe('Dashboard summary', () => {
     // The budget targets category "1" (Food only), so the uncategorised 5 is not counted.
     expect(result.budgets[0]).toMatchObject({ spent: '80.0000', thresholdReached: true });
     expect(transactions.list).toHaveBeenCalledWith('7', expect.any(Object));
+  });
+
+  it('claims a threshold alert once and exposes read state', async () => {
+    const { controller } = createController();
+    const result = await controller.summary({ userId: '7' } as never, '2026-05');
+    expect(result.budgets[0].thresholdReached).toBe(true);
+    const planning = (controller as unknown as { planning: PlanningRepository }).planning;
+    expect(planning.claimAlert).toHaveBeenCalledWith('7', '1');
+    await controller.readAlert({ userId: '7' } as never, '1');
+    expect(planning.readAlert).toHaveBeenCalledWith('7', '1');
   });
 
   it('resolves category names and keeps income and expense breakdowns separate', async () => {

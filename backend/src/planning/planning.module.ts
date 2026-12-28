@@ -1,4 +1,5 @@
 import { AccountsModule } from '../accounts/accounts.module';
+import { CategoriesService } from '../categories/categories.service';
 import { CategoriesModule } from '../categories/categories.module';
 import { DashboardController } from './dashboard.controller';
 import {
@@ -38,7 +39,10 @@ function kindOf(value: string): PlanningKind {
 @ApiBearerAuth()
 @Controller('planning')
 class PlanningController {
-  constructor(@Inject(PLANNING_REPOSITORY) private readonly items: PlanningRepository) {}
+  constructor(
+    @Inject(PLANNING_REPOSITORY) private readonly items: PlanningRepository,
+    private readonly categories: CategoriesService,
+  ) {}
 
   @Get(':kind')
   list(@CurrentUser() user: AuthUser, @Param('kind') kind: string) {
@@ -46,7 +50,7 @@ class PlanningController {
   }
 
   @Post(':kind')
-  create(
+  async create(
     @CurrentUser() user: AuthUser,
     @Param('kind') value: string,
     @Body() dto: CreatePlanningDto,
@@ -56,6 +60,11 @@ class PlanningController {
       throw new BadRequestException('Target must be greater than zero.');
     if (kind === 'budgets' && !dto.month)
       throw new BadRequestException('Budget month is required.');
+    if (kind === 'budgets' && dto.categoryId) {
+      const category = await this.categories.get(user.userId, dto.categoryId);
+      if (category.type !== 'Expense' || !category.isActive)
+        throw new BadRequestException('Select an active expense category.');
+    }
     return this.items.create({
       userId: user.userId,
       kind,
@@ -81,6 +90,11 @@ class PlanningController {
       throw new BadRequestException('Target must be greater than zero.');
     if (kind === 'goals' && dto.month !== undefined)
       throw new BadRequestException('Month applies to budgets.');
+    if (kind === 'budgets' && dto.categoryId) {
+      const category = await this.categories.get(user.userId, dto.categoryId);
+      if (category.type !== 'Expense' || !category.isActive)
+        throw new BadRequestException('Select an active expense category.');
+    }
     const item = await this.items.update(user.userId, kind, id, {
       ...dto,
       ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
@@ -110,8 +124,10 @@ const mongo = (process.env.DB_TYPE ?? 'mssql').toLowerCase() === 'mongodb';
       ? MongooseModule.forFeature([{ name: PLANNING_MODEL, schema: PlanningSchema }])
       : TypeOrmModule.forFeature([PlanningEntity]),
   ],
+  exports: [DashboardController],
   controllers: [PlanningController, DashboardController],
   providers: [
+    DashboardController,
     {
       provide: PLANNING_REPOSITORY,
       useClass: mongo ? MongoPlanningRepository : SqlPlanningRepository,

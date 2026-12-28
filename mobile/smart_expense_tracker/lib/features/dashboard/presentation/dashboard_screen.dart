@@ -1,3 +1,4 @@
+import '../../notifications/budget_alerts_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +31,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String? _trendCurrency;
 
   Future<void> _refresh() async {
-    await ref.refresh(dashboardProvider.future);
+    ref.invalidate(dashboardProvider);
+    await ref.read(dashboardProvider.future);
   }
 
   @override
@@ -64,13 +66,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _content(BuildContext context, DashboardSummary data, String month) {
     final user = ref.watch(authControllerProvider).user;
     final fullName = user?.fullName.trim() ?? '';
-    final firstName = fullName.isEmpty ? 'there' : fullName.split(RegExp(r'\s+')).first;
-    final categories = ref.watch(categoriesProvider).asData?.value ?? const <Category>[];
-    final categoriesById = {for (final category in categories) category.id: category};
+    final firstName =
+        fullName.isEmpty ? 'there' : fullName.split(RegExp(r'\s+')).first;
+    final categories =
+        ref.watch(categoriesProvider).asData?.value ?? const <Category>[];
+    final categoriesById = {
+      for (final category in categories) category.id: category
+    };
     final trendCurrencies = data.trendCurrencies;
-    final trendCurrency = _trendCurrency != null && trendCurrencies.contains(_trendCurrency)
-        ? _trendCurrency!
-        : (trendCurrencies.isNotEmpty ? trendCurrencies.first : null);
+    final trendCurrency =
+        _trendCurrency != null && trendCurrencies.contains(_trendCurrency)
+            ? _trendCurrency!
+            : (trendCurrencies.isNotEmpty ? trendCurrencies.first : null);
     final currenciesWithExpenses = [
       for (final totals in data.currencies)
         if (totals.expenses.isNotEmpty) totals,
@@ -103,6 +110,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
             IconButton(
+              tooltip: 'Budget alerts',
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const BudgetAlertsScreen(),
+              )),
+              icon: const Icon(Icons.notifications_outlined),
+            ),
+            IconButton(
               tooltip: 'Refresh dashboard',
               onPressed: () => ref.invalidate(dashboardProvider),
               icon: const Icon(Icons.refresh),
@@ -110,7 +125,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        const Align(alignment: Alignment.centerLeft, child: MonthPeriodSelector()),
+        const Align(
+            alignment: Alignment.centerLeft, child: MonthPeriodSelector()),
         const SectionHeader('Quick add'),
         Wrap(
           spacing: 10,
@@ -140,7 +156,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         if (data.balances.isEmpty)
           const InlineMessage(
             icon: Icons.account_balance_wallet_outlined,
-            message: 'No accounts yet. Add an account before recording transactions.',
+            message:
+                'No accounts yet. Add an account before recording transactions.',
           )
         else
           for (final balance in data.balances) ...[
@@ -184,7 +201,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         _CurrencyChip(
                           currency: currency,
                           selected: currency == trendCurrency,
-                          onSelected: () => setState(() => _trendCurrency = currency),
+                          onSelected: () =>
+                              setState(() => _trendCurrency = currency),
                         ),
                     ],
                   ),
@@ -206,13 +224,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         else
           for (var i = 0; i < currenciesWithExpenses.length; i++) ...[
             BreakdownDonutCard(
-              title: 'Expense breakdown · ${currenciesWithExpenses[i].currency}',
+              title:
+                  'Expense breakdown · ${currenciesWithExpenses[i].currency}',
               currency: currenciesWithExpenses[i].currency,
               totalMinor: currenciesWithExpenses[i].expenseMinor,
               items: currenciesWithExpenses[i].expenses,
               centerLabel: 'Total spent',
             ),
-            if (i < currenciesWithExpenses.length - 1) const SizedBox(height: 10),
+            if (i < currenciesWithExpenses.length - 1)
+              const SizedBox(height: 10),
           ],
         SectionHeader(
           'Budget progress · ${monthLabel(month)}',
@@ -291,7 +311,8 @@ class _QuickAction extends StatelessWidget {
               children: [
                 Icon(icon, size: 18, color: color),
                 const SizedBox(width: 6),
-                Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(label,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -354,15 +375,18 @@ class _BalanceCard extends StatelessWidget {
                 children: [
                   Text(
                     'Total account balance · ${balance.currency}',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      formatAccountMoney(balance.balanceMinor, balance.currency),
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                      formatAccountMoney(
+                          balance.balanceMinor, balance.currency),
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -397,7 +421,8 @@ class _MonthlyTotalsCard extends StatelessWidget {
                 Expanded(
                   child: MetricFigure(
                     label: 'Income',
-                    value: formatAccountMoney(totals.incomeMinor, totals.currency),
+                    value:
+                        formatAccountMoney(totals.incomeMinor, totals.currency),
                     color: AppColors.income,
                   ),
                 ),
@@ -405,7 +430,8 @@ class _MonthlyTotalsCard extends StatelessWidget {
                 Expanded(
                   child: MetricFigure(
                     label: 'Expenses',
-                    value: formatAccountMoney(totals.expenseMinor, totals.currency),
+                    value: formatAccountMoney(
+                        totals.expenseMinor, totals.currency),
                     color: AppColors.expense,
                   ),
                 ),
@@ -446,7 +472,8 @@ class _BudgetCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   budget.name,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               Text(
@@ -475,7 +502,9 @@ class _BudgetCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                over ? 'Over budget' : 'Alert threshold (${budget.threshold}%) reached',
+                over
+                    ? 'Over budget'
+                    : 'Alert threshold (${budget.threshold}%) reached',
                 style: TextStyle(
                   color: over ? AppColors.expense : AppColors.orange,
                   fontSize: 12,
@@ -500,7 +529,9 @@ class _RecentTransactionTile extends StatelessWidget {
     final isTransfer = tx.type == TransactionType.transfer;
     final isIncome = tx.type == TransactionType.income;
     final voided = tx.status == 'Voided';
-    final signed = isIncome ? tx.amountMinor : (isTransfer ? tx.amountMinor : -tx.amountMinor);
+    final signed = isIncome
+        ? tx.amountMinor
+        : (isTransfer ? tx.amountMinor : -tx.amountMinor);
     final amountColor = isTransfer
         ? AppColors.ink
         : (isIncome ? AppColors.income : AppColors.expense);
@@ -562,3 +593,4 @@ class _RecentTransactionTile extends StatelessWidget {
     );
   }
 }
+

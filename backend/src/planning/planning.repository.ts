@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Model, Types } from 'mongoose';
-import { Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { PLANNING_MODEL, PlanningEntity, PlanningKind, PlanningRecord } from './planning.entity';
 
 export const PLANNING_REPOSITORY = Symbol('PLANNING_REPOSITORY');
 type NewItem = Omit<PlanningRecord, 'id' | 'createdAt'>;
-type Patch = Partial<Pick<PlanningRecord, 'name' | 'target' | 'saved' | 'month' | 'categoryId' | 'threshold'>>;
+type Patch = Partial<
+  Pick<PlanningRecord, 'name' | 'target' | 'saved' | 'month' | 'categoryId' | 'threshold'>
+>;
 export interface PlanningRepository {
   list(userId: string, kind: PlanningKind): Promise<PlanningRecord[]>;
   create(item: NewItem): Promise<PlanningRecord>;
@@ -17,6 +19,8 @@ export interface PlanningRepository {
     id: string,
     patch: Patch,
   ): Promise<PlanningRecord | null>;
+  claimAlert(userId: string, id: string): Promise<void>;
+  readAlert(userId: string, id: string): Promise<boolean>;
   remove(userId: string, kind: PlanningKind, id: string): Promise<boolean>;
 }
 
@@ -33,8 +37,27 @@ export class SqlPlanningRepository implements PlanningRepository {
   }
   async update(userId: string, kind: PlanningKind, id: string, patch: Patch) {
     const where = { userId, kind, id };
-    await this.items.update(where, patch);
+    const current = await this.items.findOneBy(where);
+    if (!current) return null;
+    const reset =
+      patch.month !== undefined && patch.month !== current.month
+        ? { alertTriggeredAt: null, alertReadAt: null }
+        : {};
+    await this.items.update(where, { ...patch, ...reset });
     return this.items.findOneBy(where);
+  }
+  async claimAlert(userId: string, id: string) {
+    await this.items.update(
+      { userId, kind: 'budgets', id, alertTriggeredAt: IsNull() },
+      { alertTriggeredAt: new Date() },
+    );
+  }
+  async readAlert(userId: string, id: string) {
+    const result = await this.items.update(
+      { userId, kind: 'budgets', id, alertTriggeredAt: Not(IsNull()), alertReadAt: IsNull() },
+      { alertReadAt: new Date() },
+    );
+    return Boolean(result.affected);
   }
   async remove(userId: string, kind: PlanningKind, id: string) {
     return Boolean((await this.items.delete({ userId, kind, id })).affected);
@@ -60,11 +83,45 @@ export class MongoPlanningRepository implements PlanningRepository {
     return this.map(await this.items.create({ ...item, userId: new Types.ObjectId(item.userId) }));
   }
   async update(userId: string, kind: PlanningKind, id: string, patch: Patch) {
+    const current = await this.items
+      .findOne({ _id: id, userId: new Types.ObjectId(userId), kind })
+      .lean()
+      .exec();
+    if (!current) return null;
+    const changes =
+      patch.month !== undefined && patch.month !== current.month
+        ? { ...patch, alertTriggeredAt: null, alertReadAt: null }
+        : patch;
     const row = await this.items
-      .findOneAndUpdate({ _id: id, userId: new Types.ObjectId(userId), kind }, patch, { new: true })
+      .findOneAndUpdate({ _id: id, userId: new Types.ObjectId(userId), kind }, changes, {
+        new: true,
+      })
       .lean()
       .exec();
     return row ? this.map(row) : null;
+  }
+  async claimAlert(userId: string, id: string) {
+    await this.items
+      .updateOne(
+        { _id: id, userId: new Types.ObjectId(userId), kind: 'budgets', alertTriggeredAt: null },
+        { $set: { alertTriggeredAt: new Date() } },
+      )
+      .exec();
+  }
+  async readAlert(userId: string, id: string) {
+    const result = await this.items
+      .updateOne(
+        {
+          _id: id,
+          userId: new Types.ObjectId(userId),
+          kind: 'budgets',
+          alertTriggeredAt: { $ne: null },
+          alertReadAt: null,
+        },
+        { $set: { alertReadAt: new Date() } },
+      )
+      .exec();
+    return Boolean(result.modifiedCount);
   }
   async remove(userId: string, kind: PlanningKind, id: string) {
     return Boolean(
@@ -73,4 +130,3 @@ export class MongoPlanningRepository implements PlanningRepository {
     );
   }
 }
-
