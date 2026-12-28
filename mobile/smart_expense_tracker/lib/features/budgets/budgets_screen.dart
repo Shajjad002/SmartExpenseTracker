@@ -17,8 +17,8 @@ class BudgetsScreen extends ConsumerWidget {
     final name = TextEditingController(text: item?.name);
     final target = TextEditingController(text: item?.target);
     final currency = TextEditingController(text: item?.currency ?? 'BDT');
-    final month =
-        TextEditingController(text: item?.month ?? ref.read(dashboardMonthProvider));
+    final month = TextEditingController(
+        text: item?.month ?? ref.read(dashboardMonthProvider));
     var category = item?.categoryId;
     final categories = await ref.read(categoriesProvider.future);
     if (!context.mounted) return;
@@ -27,7 +27,8 @@ class BudgetsScreen extends ConsumerWidget {
             c.id == category && c.type.apiValue == 'Expense' && c.isActive)) {
       category = null;
     }
-    final threshold = TextEditingController(text: (item?.threshold ?? 80).toString());
+    final threshold =
+        TextEditingController(text: (item?.threshold ?? 80).toString());
 
     final result = await showDialog<bool>(
       context: context,
@@ -58,7 +59,8 @@ class BudgetsScreen extends ConsumerWidget {
               StatefulBuilder(
                 builder: (context, setState) => DropdownButtonFormField<String>(
                   value: category,
-                  decoration: const InputDecoration(labelText: 'Expense category'),
+                  decoration:
+                      const InputDecoration(labelText: 'Expense category'),
                   items: [
                     const DropdownMenuItem<String>(
                       value: '',
@@ -66,7 +68,8 @@ class BudgetsScreen extends ConsumerWidget {
                     ),
                     for (final c in categories.where(
                         (c) => c.type.apiValue == 'Expense' && c.isActive))
-                      DropdownMenuItem<String>(value: c.id, child: Text(c.name)),
+                      DropdownMenuItem<String>(
+                          value: c.id, child: Text(c.name)),
                   ],
                   onChanged: (value) =>
                       setState(() => category = value == '' ? null : value),
