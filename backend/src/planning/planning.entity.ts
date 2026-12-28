@@ -13,6 +13,8 @@ export type PlanningRecord = {
   month: string | null;
   categoryId?: string | null;
   threshold?: number;
+  alertTriggeredAt?: Date | null;
+  alertReadAt?: Date | null;
   createdAt: Date;
 };
 
@@ -28,6 +30,8 @@ export class PlanningEntity implements PlanningRecord {
   @Column({ type: 'varchar', length: 7, nullable: true }) month: string | null;
   @Column({ type: 'bigint', nullable: true }) categoryId: string | null;
   @Column({ type: 'int', default: 80 }) threshold: number;
+  @Column({ type: 'datetime2', nullable: true }) alertTriggeredAt: Date | null;
+  @Column({ type: 'datetime2', nullable: true }) alertReadAt: Date | null;
   @Column({ type: 'datetime2' }) createdAt: Date;
 }
 
@@ -43,8 +47,9 @@ export const PlanningSchema = new Schema(
     month: { type: String, default: null },
     categoryId: { type: String, default: null },
     threshold: { type: Number, default: 80 },
+    alertTriggeredAt: { type: Date, default: null },
+    alertReadAt: { type: Date, default: null },
     createdAt: { type: Date, default: Date.now },
   },
   { collection: 'planning_items', versionKey: false },
 );
-

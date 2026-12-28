@@ -1,3 +1,4 @@
+import '../../dashboard/data/dashboard_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import '../data/transaction_repository.dart';
@@ -19,6 +20,7 @@ class TransactionsNotifier extends AsyncNotifier<List<FinancialTransaction>> {
   Future<FinancialTransaction> create(Map<String, dynamic> data) async {
     final transaction =
         await ref.read(transactionRepositoryProvider).create(data);
+    ref.invalidate(dashboardProvider);
     ref.invalidateSelf();
     return transaction;
   }
@@ -27,12 +29,14 @@ class TransactionsNotifier extends AsyncNotifier<List<FinancialTransaction>> {
       String id, Map<String, dynamic> data) async {
     final transaction =
         await ref.read(transactionRepositoryProvider).update(id, data);
+    ref.invalidate(dashboardProvider);
     ref.invalidateSelf();
     return transaction;
   }
 
   Future<void> voidTransaction(String id) async {
     await ref.read(transactionRepositoryProvider).voidTransaction(id);
+    ref.invalidate(dashboardProvider);
     ref.invalidateSelf();
   }
 
@@ -41,6 +45,7 @@ class TransactionsNotifier extends AsyncNotifier<List<FinancialTransaction>> {
     await ref
         .read(transactionRepositoryProvider)
         .uploadReceipt(id, bytes, fileName);
+    ref.invalidate(dashboardProvider);
     ref.invalidateSelf();
   }
 }

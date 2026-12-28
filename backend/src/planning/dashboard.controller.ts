@@ -1,4 +1,14 @@
-import { BadRequestException, Controller, Get, Inject, Query } from '@nestjs/common';
+import { ParseIdPipe } from '../common/id-param.pipe';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Inject,
+  Query,
+  Patch,
+  Param,
+  NotFoundException,
+} from '@nestjs/common';
 import { AccountsService } from '../accounts/accounts.service';
 import { CategoriesService } from '../categories/categories.service';
 import { AuthUser, CurrentUser } from '../common/current-user.decorator';
@@ -175,6 +185,22 @@ export class DashboardController {
       );
     }
     const budgets = budgetItems.filter((b) => b.month === month);
+    const computedBudgets = budgets.map((b) => {
+      const entry = totals.get(b.currency);
+      const spent = b.categoryId
+        ? (entry?.expenseCategories.get(b.categoryId) ?? 0n)
+        : (entry?.expense ?? 0n);
+      return {
+        ...b,
+        spent: amount(spent),
+        thresholdReached: spent * 100n >= units(b.target) * BigInt(b.threshold ?? 80),
+      };
+    });
+    await Promise.all(
+      computedBudgets
+        .filter((b) => b.thresholdReached && !b.alertTriggeredAt)
+        .map((b) => this.planning.claimAlert(user.userId, b.id)),
+    );
 
     return {
       accounts,
@@ -194,17 +220,31 @@ export class DashboardController {
           categories: breakdown(total.expenseCategories, categoriesById),
           incomeCategories: breakdown(total.incomeCategories, categoriesById),
         })),
-      budgets: budgets.map((b) => {
-        const entry = totals.get(b.currency);
-        const spent = b.categoryId
-          ? (entry?.expenseCategories.get(b.categoryId) ?? 0n)
-          : (entry?.expense ?? 0n);
-        return {
-          ...b,
-          spent: amount(spent),
-          thresholdReached: spent * 100n >= units(b.target) * BigInt(b.threshold ?? 80),
-        };
-      }),
+      budgets: computedBudgets,
     };
+  }
+
+  @Get('alerts')
+  async alerts(@CurrentUser() user: AuthUser) {
+    // Evaluate the current month when the inbox is opened, then return persisted alerts.
+    await this.summary(user);
+    return (await this.planning.list(user.userId, 'budgets'))
+      .filter((b) => b.alertTriggeredAt)
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        month: b.month,
+        currency: b.currency,
+        threshold: b.threshold ?? 80,
+        triggeredAt: b.alertTriggeredAt,
+        read: Boolean(b.alertReadAt),
+      }));
+  }
+
+  @Patch('alerts/:id/read')
+  async readAlert(@CurrentUser() user: AuthUser, @Param('id', ParseIdPipe) id: string) {
+    if (!(await this.planning.readAlert(user.userId, id)))
+      throw new NotFoundException('Unread alert not found.');
+    return { read: true };
   }
 }
