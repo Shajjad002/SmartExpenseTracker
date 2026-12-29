@@ -10,6 +10,7 @@ export type PlanningRecord = {
   currency: string;
   target: string;
   saved: string;
+  contributionLog?: string | null;
   month: string | null;
   categoryId?: string | null;
   threshold?: number;
@@ -27,6 +28,7 @@ export class PlanningEntity implements PlanningRecord {
   @Column({ type: 'varchar', length: 3 }) currency: string;
   @Column({ type: 'varchar', length: 24 }) target: string;
   @Column({ type: 'varchar', length: 24 }) saved: string;
+  @Column({ type: 'nvarchar', length: 'MAX', nullable: true }) contributionLog: string | null;
   @Column({ type: 'varchar', length: 7, nullable: true }) month: string | null;
   @Column({ type: 'bigint', nullable: true }) categoryId: string | null;
   @Column({ type: 'int', default: 80 }) threshold: number;
@@ -44,6 +46,7 @@ export const PlanningSchema = new Schema(
     currency: { type: String, required: true },
     target: { type: String, required: true },
     saved: { type: String, required: true },
+    contributionLog: { type: String, default: null },
     month: { type: String, default: null },
     categoryId: { type: String, default: null },
     threshold: { type: Number, default: 80 },

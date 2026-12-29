@@ -76,6 +76,25 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.savings_outlined),
+              title: const Text('Savings goals'),
+              subtitle: const Text('Track targets and contributions'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/goals'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Financial reports'),
+              subtitle: const Text('View and share period reports'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/reports'),
+            ),
+          ),
+          const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: confirmLogout,
             icon: const Icon(Icons.logout),

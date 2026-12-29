@@ -18,6 +18,7 @@
     "test:e2e": "jest --testPathPatterns=test",
     "test:all": "jest",
     "db:create": "ts-node src/scripts/ensure-database.ts",
+    "db:migrate:mongodb": "ts-node src/database/mongo/migrate.ts",
     "typeorm": "typeorm-ts-node-commonjs -d src/database/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",

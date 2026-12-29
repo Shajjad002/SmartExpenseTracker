@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { fromScaled, toScaled } from '../common/decimal.util';
 import { InjectModel } from '@nestjs/mongoose';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Model, Types } from 'mongoose';
@@ -10,9 +11,25 @@ type NewItem = Omit<PlanningRecord, 'id' | 'createdAt'>;
 type Patch = Partial<
   Pick<PlanningRecord, 'name' | 'target' | 'saved' | 'month' | 'categoryId' | 'threshold'>
 >;
+export type GoalContribution = { id: string; amount: string; createdAt: string };
+
+function addContribution(current: PlanningRecord, entry: GoalContribution) {
+  const entries: GoalContribution[] = JSON.parse(current.contributionLog ?? '[]');
+  const existing = entries.find((item) => item.id === entry.id);
+  if (existing) {
+    if (toScaled(existing.amount) !== toScaled(entry.amount))
+      throw new ConflictException('Contribution key was used with a different amount.');
+    return null;
+  }
+  const saved = fromScaled(toScaled(current.saved) + toScaled(entry.amount));
+  if (saved.split('.')[0].length > 15)
+    throw new ConflictException('Goal balance exceeds the supported limit.');
+  return { saved, contributionLog: JSON.stringify([...entries, entry]) };
+}
 export interface PlanningRepository {
   list(userId: string, kind: PlanningKind): Promise<PlanningRecord[]>;
   create(item: NewItem): Promise<PlanningRecord>;
+  contribute(userId: string, id: string, entry: GoalContribution): Promise<PlanningRecord>;
   update(
     userId: string,
     kind: PlanningKind,
@@ -34,6 +51,18 @@ export class SqlPlanningRepository implements PlanningRepository {
   }
   create(item: NewItem) {
     return this.items.save(this.items.create({ ...item, createdAt: new Date() }));
+  }
+  async contribute(userId: string, id: string, entry: GoalContribution) {
+    const where = { userId, kind: 'goals' as const, id };
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const current = await this.items.findOneBy(where);
+      if (!current) throw new NotFoundException('Goal not found.');
+      const changes = addContribution(current, entry);
+      if (!changes) return current;
+      const result = await this.items.update({ ...where, saved: current.saved }, changes);
+      if (result.affected) return { ...current, ...changes };
+    }
+    throw new ConflictException('Goal changed. Retry the contribution.');
   }
   async update(userId: string, kind: PlanningKind, id: string, patch: Patch) {
     const where = { userId, kind, id };
@@ -81,6 +110,21 @@ export class MongoPlanningRepository implements PlanningRepository {
   }
   async create(item: NewItem) {
     return this.map(await this.items.create({ ...item, userId: new Types.ObjectId(item.userId) }));
+  }
+  async contribute(userId: string, id: string, entry: GoalContribution): Promise<PlanningRecord> {
+    const where = { _id: id, userId: new Types.ObjectId(userId), kind: 'goals' };
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const current = await this.items.findOne(where).lean().exec();
+      if (!current) throw new NotFoundException('Goal not found.');
+      const changes = addContribution(this.map(current), entry);
+      if (!changes) return this.map(current);
+      const row = await this.items
+        .findOneAndUpdate({ ...where, saved: current.saved }, { $set: changes }, { new: true })
+        .lean()
+        .exec();
+      if (row) return this.map(row);
+    }
+    throw new ConflictException('Goal changed. Retry the contribution.');
   }
   async update(userId: string, kind: PlanningKind, id: string, patch: Patch) {
     const current = await this.items
