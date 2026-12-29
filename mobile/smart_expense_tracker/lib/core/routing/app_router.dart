@@ -17,6 +17,8 @@ import '../../features/authentication/presentation/verify_email_screen.dart';
 import '../../features/authentication/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/reports/presentation/analytics_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
+import '../../features/savings_goals/presentation/goals_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/domain/transaction.dart';
@@ -80,6 +82,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             initialToken: state.uri.queryParameters['token']),
       ),
       // Full-screen management routes (outside the bottom-bar shell). Still behind the auth redirect.
+      GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
+      GoRoute(path: '/goals', builder: (_, __) => const GoalsScreen()),
       GoRoute(
           path: '/accounts/new', builder: (_, __) => const AccountFormScreen()),
       GoRoute(

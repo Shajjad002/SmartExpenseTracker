@@ -8,6 +8,7 @@ import {
   IsInt,
   Min,
   Max,
+  IsUUID,
 } from 'class-validator';
 
 export const PLANNING_KINDS = ['budgets', 'goals'] as const;
@@ -28,4 +29,9 @@ export class UpdatePlanningDto {
   @IsOptional() @Matches(amount) target?: string;
   @IsOptional() @Matches(amount) saved?: string;
   @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) month?: string;
+}
+
+export class GoalContributionDto {
+  @IsUUID() id: string;
+  @IsString() @Matches(amount) amount: string;
 }
