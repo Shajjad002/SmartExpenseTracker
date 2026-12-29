@@ -40,6 +40,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Financial reports',
+            onPressed: () => context.push('/reports'),
+            icon: const Icon(Icons.description_outlined),
+          ),
+          IconButton(
             tooltip: 'Refresh analytics',
             onPressed: () => ref.invalidate(dashboardProvider),
             icon: const Icon(Icons.refresh),

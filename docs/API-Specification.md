@@ -142,3 +142,29 @@ Rules
 System (default) categories are read-only: PATCH/archive/DELETE return **403**.
 `icon`: `^[a-z0-9_]{1,50}$` (a Material icon name). `color`: `#RRGGBB` or `#RRGGBBAA`.
 `Category`: `{ "id","name","type","icon","color","isSystem","isActive" }`.
+
+# Sprint 7 — Reports and savings goals
+
+All routes require a Bearer token and use the authenticated user's records.
+Paths below are relative to `/api/v1`.
+
+| Method | Path | Parameters |
+|---|---|---|
+| GET | `/reports` | `from=YYYY-MM-DD&to=YYYY-MM-DD&period=day\|month\|year` |
+| GET | `/reports/export` | Same query, returns a CSV attachment |
+| GET | `/planning/goals` | Lists goals and contribution history |
+| POST | `/planning/goals` | `name, currency, target` |
+| PATCH | `/planning/goals/{id}` | `name?, target?` |
+| POST | `/planning/goals/{id}/contributions` | `id` (UUID), `amount` |
+| DELETE | `/planning/goals/{id}` | Deletes the goal and its history |
+
+Report dates are inclusive in UTC, with a maximum range of 1831 days. Rows
+contain `period, currency, income, expense, net, categories`. Transfers and
+voided transactions are excluded. CSV contains period, currency, type,
+category and amount columns.
+
+Contributions must be positive decimal strings with up to four decimal places.
+Reuse the same UUID and amount when retrying a request. Reusing a UUID with a
+different amount returns 409. Goal responses include `saved` and
+`contributions`, each with an ID, amount and UTC creation timestamp.
+Existing balances from before this feature remain in `saved`.
