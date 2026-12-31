@@ -57,12 +57,14 @@ class BreakdownDonutCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               Text(
                 formatAccountMoney(total, currency),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -186,7 +188,9 @@ class BreakdownList extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: LinearProgressIndicator(
-                          value: (items[i].amountMinor / denom).clamp(0.0, 1.0).toDouble(),
+                          value: (items[i].amountMinor / denom)
+                              .clamp(0.0, 1.0)
+                              .toDouble(),
                           minHeight: 6,
                           backgroundColor: AppColors.background,
                           color: _colorFor(items[i], i),
@@ -195,7 +199,8 @@ class BreakdownList extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${_roundedPercent(items[i].amountMinor, total)}% of total',
-                        style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                        style: const TextStyle(
+                            color: AppColors.muted, fontSize: 11),
                       ),
                     ],
                   ),

@@ -12,8 +12,8 @@ enum AccountType {
   final String apiValue;
   final String label;
 
-  static AccountType fromApi(String value) =>
-      AccountType.values.firstWhere((t) => t.apiValue == value, orElse: () => AccountType.cash);
+  static AccountType fromApi(String value) => AccountType.values
+      .firstWhere((t) => t.apiValue == value, orElse: () => AccountType.cash);
 }
 
 /// An account as returned by the API. Balances are integer minor units (2 decimals); the server

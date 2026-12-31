@@ -7,11 +7,7 @@ import {
 } from '@nestjs/common';
 import { DuplicateNameError } from '../common/persistence-errors';
 import { CategoryEntity } from './category.entity';
-import {
-  CATEGORY_REPOSITORY,
-  CategoryPatch,
-  ICategoryRepository,
-} from './category.repository';
+import { CATEGORY_REPOSITORY, CategoryPatch, ICategoryRepository } from './category.repository';
 import { CreateCategoryDto, ListCategoriesQuery, UpdateCategoryDto } from './categories.dto';
 
 const duplicateName = () =>
@@ -54,7 +50,8 @@ export class CategoriesService {
     const current = await this.findOwnCustomOrThrow(userId, id);
     const patch: CategoryPatch = {};
     if (dto.name !== undefined && dto.name !== current.name) {
-      if (await this.categories.nameTaken(userId, current.type, dto.name, id)) throw duplicateName();
+      if (await this.categories.nameTaken(userId, current.type, dto.name, id))
+        throw duplicateName();
       patch.name = dto.name;
     }
     if (dto.icon !== undefined) patch.icon = dto.icon;

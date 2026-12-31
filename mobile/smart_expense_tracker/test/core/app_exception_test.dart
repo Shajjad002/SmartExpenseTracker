@@ -22,7 +22,8 @@ void main() {
   });
 
   test('uses detail when there are no field errors', () {
-    final e = AppException.fromDio(_bad(401, {'detail': 'Invalid email or password.'}));
+    final e = AppException.fromDio(
+        _bad(401, {'detail': 'Invalid email or password.'}));
     expect(e.message, 'Invalid email or password.');
   });
 

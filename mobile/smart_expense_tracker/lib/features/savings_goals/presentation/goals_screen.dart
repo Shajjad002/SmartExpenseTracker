@@ -25,13 +25,17 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   late Future<List<dynamic>> _goals = _load();
 
   Future<List<dynamic>> _load() async {
-    final response = await ref.read(apiClientProvider).dio.get('/planning/goals');
+    final response =
+        await ref.read(apiClientProvider).dio.get('/planning/goals');
     return List<dynamic>.from(response.data as List);
   }
 
-  void _refresh() => setState(() => _goals = _load());
+  void _refresh() => setState(() {
+        _goals = _load();
+      });
 
-  Future<void> _edit([Map<String, dynamic>? goal, bool contribution = false]) async {
+  Future<void> _edit(
+      [Map<String, dynamic>? goal, bool contribution = false]) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _GoalDialog(goal: goal, contribution: contribution),
@@ -46,18 +50,26 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         title: const Text('Delete goal?'),
         content: const Text('This also removes its contribution history.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete')),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     try {
-      await ref.read(apiClientProvider).dio.delete('/planning/goals/${goal['id']}');
+      await ref
+          .read(apiClientProvider)
+          .dio
+          .delete('/planning/goals/${goal['id']}');
       if (mounted) _refresh();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete goal.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not delete goal.')));
       }
     }
   }
@@ -76,9 +88,14 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError) return Center(child: TextButton(onPressed: _refresh, child: const Text('Retry')));
+          if (snapshot.hasError)
+            return Center(
+                child: TextButton(
+                    onPressed: _refresh, child: const Text('Retry')));
           final goals = snapshot.data ?? [];
-          if (goals.isEmpty) return const Center(child: Text('Create a savings goal to track contributions.'));
+          if (goals.isEmpty)
+            return const Center(
+                child: Text('Create a savings goal to track contributions.'));
           return RefreshIndicator(
             onRefresh: () async {
               _refresh();
@@ -88,7 +105,8 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
               children: [
-                for (final raw in goals) _goalCard(Map<String, dynamic>.from(raw as Map)),
+                for (final raw in goals)
+                  _goalCard(Map<String, dynamic>.from(raw as Map)),
               ],
             ),
           );
@@ -106,9 +124,12 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('${goal['name']}', style: Theme.of(context).textTheme.titleLarge)),
+            Expanded(
+                child: Text('${goal['name']}',
+                    style: Theme.of(context).textTheme.titleLarge)),
             PopupMenuButton<String>(
-              onSelected: (value) => value == 'edit' ? _edit(goal) : _delete(goal),
+              onSelected: (value) =>
+                  value == 'edit' ? _edit(goal) : _delete(goal),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'edit', child: Text('Edit')),
                 PopupMenuItem(value: 'delete', child: Text('Delete')),
@@ -117,7 +138,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           ]),
           Text('${goal['currency']} ${goal['saved']} of ${goal['target']}'),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: target > 0 ? (saved / target).clamp(0.0, 1.0).toDouble() : 0),
+          LinearProgressIndicator(
+              value:
+                  target > 0 ? (saved / target).clamp(0.0, 1.0).toDouble() : 0),
           TextButton.icon(
             onPressed: () => _edit(goal, true),
             icon: const Icon(Icons.add),
@@ -150,7 +173,8 @@ class _GoalDialog extends ConsumerStatefulWidget {
 }
 
 class _GoalDialogState extends ConsumerState<_GoalDialog> {
-  late final _name = TextEditingController(text: widget.goal?['name'] as String?);
+  late final _name =
+      TextEditingController(text: widget.goal?['name'] as String?);
   late final _amount = TextEditingController(
     text: widget.contribution ? '' : widget.goal?['target'] as String?,
   );
@@ -172,7 +196,8 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
     if (!RegExp(r'^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$').hasMatch(amount) ||
         !RegExp(r'[1-9]').hasMatch(amount) ||
         (!widget.contribution && _name.text.trim().isEmpty)) {
-      setState(() => _error = 'Enter a name and a positive amount with up to four decimal places.');
+      setState(() => _error =
+          'Enter a name and a positive amount with up to four decimal places.');
       return;
     }
     setState(() {
@@ -187,7 +212,9 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
             data: {'id': _id, 'amount': amount});
       } else if (widget.goal == null) {
         await dio.post('/planning/goals', data: {
-          'name': _name.text.trim(), 'target': amount, 'currency': _currency,
+          'name': _name.text.trim(),
+          'target': amount,
+          'currency': _currency,
         });
       } else {
         await dio.patch('/planning/goals/${widget.goal!['id']}',
@@ -195,7 +222,9 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save. Retry to use the same contribution reference.');
+      if (mounted)
+        setState(() => _error =
+            'Could not save. Retry to use the same contribution reference.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -206,16 +235,26 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: Text(widget.contribution ? 'Add contribution' : widget.goal == null ? 'Create goal' : 'Edit goal'),
+        title: Text(widget.contribution
+            ? 'Add contribution'
+            : widget.goal == null
+                ? 'Create goal'
+                : 'Edit goal'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!widget.contribution)
-              TextField(controller: _name, maxLength: 100, decoration: const InputDecoration(labelText: 'Goal name')),
+              TextField(
+                  controller: _name,
+                  maxLength: 100,
+                  decoration: const InputDecoration(labelText: 'Goal name')),
             TextField(
               controller: _amount,
               enabled: !(widget.contribution && _submitted),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: widget.contribution ? 'Amount ($_currency)' : 'Target'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                  labelText:
+                      widget.contribution ? 'Amount ($_currency)' : 'Target'),
             ),
             if (!widget.contribution && widget.goal == null)
               DropdownButton<String>(
@@ -224,14 +263,21 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
                   for (final code in ['BDT', 'USD', 'EUR', 'GBP', 'INR', 'AED'])
                     DropdownMenuItem(value: code, child: Text(code)),
                 ],
-                onChanged: (value) => setState(() => _currency = value ?? _currency),
+                onChanged: (value) =>
+                    setState(() => _currency = value ?? _currency),
               ),
-            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (_error != null)
+              Text(_error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Save')),
+          TextButton(
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: _busy ? null : _save,
+              child: Text(_busy ? 'Saving…' : 'Save')),
         ],
       ),
     );

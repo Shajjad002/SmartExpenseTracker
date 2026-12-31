@@ -44,12 +44,15 @@ class FakeServer implements HttpClientAdapter {
       );
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancel) async {
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body,
+      Future<void>? cancel) async {
     if (options.path == '/auth/refresh-token') {
       refreshCalls++;
       return refreshStatus == 200
-          ? _json(200, {'accessToken': 'new-access', 'refreshToken': 'new-refresh'})
-          : _json(refreshStatus, {'detail': 'Invalid or expired refresh token.'});
+          ? _json(
+              200, {'accessToken': 'new-access', 'refreshToken': 'new-refresh'})
+          : _json(
+              refreshStatus, {'detail': 'Invalid or expired refresh token.'});
     }
     apiCalls++;
     return options.headers['Authorization'] == 'Bearer new-access'
@@ -61,17 +64,28 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ApiClient _client(MemoryTokenStorage storage, FakeServer server, void Function() onExpired) {
-  final dio = Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = server;
-  final refreshDio = Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = server;
-  return ApiClient(storage: storage, onSessionExpired: onExpired, dio: dio, refreshDio: refreshDio);
+ApiClient _client(
+    MemoryTokenStorage storage, FakeServer server, void Function() onExpired) {
+  final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+    ..httpClientAdapter = server;
+  final refreshDio = Dio(BaseOptions(baseUrl: 'http://test'))
+    ..httpClientAdapter = server;
+  return ApiClient(
+      storage: storage,
+      onSessionExpired: onExpired,
+      dio: dio,
+      refreshDio: refreshDio);
 }
 
 void main() {
-  test('refreshes once on 401, stores the rotated tokens and retries the request', () async {
-    final storage = MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
+  test(
+      'refreshes once on 401, stores the rotated tokens and retries the request',
+      () async {
+    final storage =
+        MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
     final server = FakeServer(refreshStatus: 200);
-    final client = _client(storage, server, () => fail('session should not expire'));
+    final client =
+        _client(storage, server, () => fail('session should not expire'));
 
     final res = await client.dio.get<Map<String, dynamic>>('/users/me');
 
@@ -81,7 +95,8 @@ void main() {
   });
 
   test('concurrent 401s share a single refresh call', () async {
-    final storage = MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
+    final storage =
+        MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
     final server = FakeServer(refreshStatus: 200);
     final client = _client(storage, server, () {});
 
@@ -94,25 +109,30 @@ void main() {
     expect(server.refreshCalls, 1);
   });
 
-  test('clears the session when the server rejects the refresh token', () async {
-    final storage = MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
+  test('clears the session when the server rejects the refresh token',
+      () async {
+    final storage =
+        MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
     final server = FakeServer(refreshStatus: 401);
     var expired = false;
     final client = _client(storage, server, () => expired = true);
 
-    await expectLater(client.dio.get<dynamic>('/users/me'), throwsA(isA<DioException>()));
+    await expectLater(
+        client.dio.get<dynamic>('/users/me'), throwsA(isA<DioException>()));
 
     expect(expired, isTrue);
     expect(storage.refresh, isNull);
   });
 
   test('skipAuth requests never trigger a refresh', () async {
-    final storage = MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
+    final storage =
+        MemoryTokenStorage(access: 'old-access', refresh: 'old-refresh');
     final server = FakeServer(refreshStatus: 200);
     final client = _client(storage, server, () {});
 
     await expectLater(
-      client.dio.post<dynamic>('/auth/login', options: Options(extra: {'skipAuth': true})),
+      client.dio.post<dynamic>('/auth/login',
+          options: Options(extra: {'skipAuth': true})),
       throwsA(isA<DioException>()),
     );
     expect(server.refreshCalls, 0);

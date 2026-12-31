@@ -14,10 +14,12 @@
 
 ## Verification
 
-Backend build and report/contribution unit tests passed. The configured MongoDB
+Backend build and report/contribution tests passed. The configured MongoDB
 Atlas migration was applied and a second run confirmed it was already applied.
-There were no existing goals to backfill. Flutter analysis, tests and device
-sharing remain to be verified. SQL Server migration execution remains unverified.
+There were no existing goals to backfill. Flutter analysis and all 40 tests
+passed. MongoDB report and contribution integration tests passed against a
+local replica set. Native CSV sharing on Android and iOS remains to be verified
+on devices. SQL Server migration execution remains unverified.
 
 Run the following against the intended development database.
 

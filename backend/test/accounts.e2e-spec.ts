@@ -50,8 +50,12 @@ describe('Accounts (HTTP, in-memory persistence)', () => {
     });
 
     it('stores money as an exact decimal, accepting a JSON number or a string', async () => {
-      const a = await create(alice, { ...wallet, accountName: 'A', openingBalance: 1500.5 }).expect(201);
-      const b = await create(alice, { ...wallet, accountName: 'B', openingBalance: '0.1' }).expect(201);
+      const a = await create(alice, { ...wallet, accountName: 'A', openingBalance: 1500.5 }).expect(
+        201,
+      );
+      const b = await create(alice, { ...wallet, accountName: 'B', openingBalance: '0.1' }).expect(
+        201,
+      );
       expect(a.body.openingBalance).toBe('1500.5000');
       expect(b.body.currentBalance).toBe('0.1000');
     });
@@ -97,8 +101,14 @@ describe('Accounts (HTTP, in-memory persistence)', () => {
 
       const active = await http().get('/api/v1/accounts').set(as(alice)).expect(200);
       expect(active.body.map((x: { accountName: string }) => x.accountName)).toEqual(['Alpha']);
-      const all = await http().get('/api/v1/accounts?includeArchived=true').set(as(alice)).expect(200);
-      expect(all.body.map((x: { accountName: string }) => x.accountName)).toEqual(['Alpha', 'Zeta']);
+      const all = await http()
+        .get('/api/v1/accounts?includeArchived=true')
+        .set(as(alice))
+        .expect(200);
+      expect(all.body.map((x: { accountName: string }) => x.accountName)).toEqual([
+        'Alpha',
+        'Zeta',
+      ]);
     });
 
     it('derives currentBalance from the ledger: opening + credits - debits', async () => {
@@ -152,7 +162,11 @@ describe('Accounts (HTTP, in-memory persistence)', () => {
         .set(as(alice))
         .send({ accountName: 'Pocket', accountType: 'Wallet' })
         .expect(200);
-      expect(renamed.body).toMatchObject({ accountName: 'Pocket', accountType: 'Wallet', rowVersion: 2 });
+      expect(renamed.body).toMatchObject({
+        accountName: 'Pocket',
+        accountType: 'Wallet',
+        rowVersion: 2,
+      });
 
       const noop = await http()
         .patch(`/api/v1/accounts/${body.id}`)
@@ -165,8 +179,16 @@ describe('Accounts (HTTP, in-memory persistence)', () => {
     it('returns 409 on a stale rowVersion (lost-update guard)', async () => {
       const { body } = await create(alice, wallet).expect(201);
       const url = `/api/v1/accounts/${body.id}`;
-      await http().patch(url).set(as(alice)).send({ accountName: 'One', rowVersion: 1 }).expect(200);
-      await http().patch(url).set(as(alice)).send({ accountName: 'Two', rowVersion: 1 }).expect(409);
+      await http()
+        .patch(url)
+        .set(as(alice))
+        .send({ accountName: 'One', rowVersion: 1 })
+        .expect(200);
+      await http()
+        .patch(url)
+        .set(as(alice))
+        .send({ accountName: 'Two', rowVersion: 1 })
+        .expect(409);
       const now = await http().get(url).set(as(alice)).expect(200);
       expect(now.body.accountName).toBe('One');
     });

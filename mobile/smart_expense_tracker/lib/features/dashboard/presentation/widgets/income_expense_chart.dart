@@ -22,7 +22,8 @@ class IncomeExpenseChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxValue = points.fold<int>(
       0,
-      (max, point) => math.max(max, math.max(point.incomeMinor, point.expenseMinor)),
+      (max, point) =>
+          math.max(max, math.max(point.incomeMinor, point.expenseMinor)),
     );
     final allZero = maxValue <= 0;
 
@@ -82,7 +83,8 @@ class IncomeExpenseChart extends StatelessWidget {
                   child: Text(
                     monthShort(point.month),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 ),
             ],
@@ -109,7 +111,9 @@ class _Legend extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label,
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ],
       );
 }
@@ -130,12 +134,12 @@ class _MonthBars extends StatelessWidget {
     final incomeLabel = formatAccountMoney(point.incomeMinor, currency);
     final expenseLabel = formatAccountMoney(point.expenseMinor, currency);
     return Semantics(
-      label: '${monthLabel(point.month)}: income $incomeLabel, expenses $expenseLabel',
+      label:
+          '${monthLabel(point.month)}: income $incomeLabel, expenses $expenseLabel',
       child: LayoutBuilder(
         builder: (context, constraints) {
-          double barHeight(int value) => maxValue <= 0
-              ? 0.0
-              : constraints.maxHeight * (value / maxValue);
+          double barHeight(int value) =>
+              maxValue <= 0 ? 0.0 : constraints.maxHeight * (value / maxValue);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -160,7 +164,8 @@ class _MonthBars extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.height, required this.color, required this.tooltip});
+  const _Bar(
+      {required this.height, required this.color, required this.tooltip});
 
   final double height;
   final Color color;

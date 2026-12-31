@@ -19,7 +19,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
     }
   }
 
-  Category _category(Response<Map<String, dynamic>> res) => Category.fromJson(res.data!);
+  Category _category(Response<Map<String, dynamic>> res) =>
+      Category.fromJson(res.data!);
 
   @override
   Future<List<Category>> list() => _guard(() async {
@@ -27,7 +28,10 @@ class CategoryRepositoryImpl implements CategoryRepository {
           '/categories',
           queryParameters: {'includeArchived': true},
         );
-        return [for (final j in res.data!) Category.fromJson(j as Map<String, dynamic>)];
+        return [
+          for (final j in res.data!)
+            Category.fromJson(j as Map<String, dynamic>)
+        ];
       });
 
   @override
@@ -37,7 +41,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
     String? icon,
     String? color,
   }) =>
-      _guard(() async => _category(await _dio.post<Map<String, dynamic>>('/categories', data: {
+      _guard(() async =>
+          _category(await _dio.post<Map<String, dynamic>>('/categories', data: {
             'name': name,
             'type': type.apiValue,
             if (icon != null) 'icon': icon,
@@ -45,21 +50,24 @@ class CategoryRepositoryImpl implements CategoryRepository {
           })));
 
   @override
-  Future<Category> update(String id, {String? name, String? icon, String? color}) => _guard(
-        () async => _category(await _dio.patch<Map<String, dynamic>>('/categories/$id', data: {
-              if (name != null) 'name': name,
-              if (icon != null) 'icon': icon,
-              if (color != null) 'color': color,
-            })),
+  Future<Category> update(String id,
+          {String? name, String? icon, String? color}) =>
+      _guard(
+        () async => _category(
+            await _dio.patch<Map<String, dynamic>>('/categories/$id', data: {
+          if (name != null) 'name': name,
+          if (icon != null) 'icon': icon,
+          if (color != null) 'color': color,
+        })),
       );
 
   @override
-  Future<Category> archive(String id) => _guard(
-      () async => _category(await _dio.post<Map<String, dynamic>>('/categories/$id/archive')));
+  Future<Category> archive(String id) => _guard(() async => _category(
+      await _dio.post<Map<String, dynamic>>('/categories/$id/archive')));
 
   @override
-  Future<Category> restore(String id) => _guard(
-      () async => _category(await _dio.post<Map<String, dynamic>>('/categories/$id/restore')));
+  Future<Category> restore(String id) => _guard(() async => _category(
+      await _dio.post<Map<String, dynamic>>('/categories/$id/restore')));
 
   @override
   Future<void> delete(String id) => _guard<void>(() async {

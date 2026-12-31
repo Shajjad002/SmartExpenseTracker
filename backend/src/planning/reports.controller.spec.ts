@@ -19,11 +19,13 @@ function transaction(overrides: Partial<TransactionEntity> = {}): TransactionEnt
 
 describe('period reports', () => {
   it('loads all pages for the authenticated owner and includes the final day', async () => {
-    const list = jest.fn()
+    const list = jest
+      .fn()
       .mockResolvedValueOnce({ items: [transaction()], pageSize: 100, total: 101 })
       .mockResolvedValueOnce({
         items: [transaction({ transactionDate: new Date('2026-03-01T00:00:00Z') })],
-        pageSize: 100, total: 101,
+        pageSize: 100,
+        total: 101,
       });
     const categories = { list: jest.fn().mockResolvedValue([{ id: '1', name: 'Food' }]) };
     const controller = new ReportsController(

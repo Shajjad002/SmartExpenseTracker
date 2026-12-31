@@ -10,12 +10,14 @@ final accountRepositoryProvider = Provider<AccountRepository>(
 );
 
 /// All accounts (active and archived) of the signed-in user.
-final accountsProvider =
-    AsyncNotifierProvider<AccountsNotifier, List<Account>>(AccountsNotifier.new);
+final accountsProvider = AsyncNotifierProvider<AccountsNotifier, List<Account>>(
+    AccountsNotifier.new);
 
 /// Active accounts only: what pickers (e.g. "add transaction") should offer.
 final activeAccountsProvider = Provider<AsyncValue<List<Account>>>(
-  (ref) => ref.watch(accountsProvider).whenData((all) => all.where((a) => a.isActive).toList()),
+  (ref) => ref
+      .watch(accountsProvider)
+      .whenData((all) => all.where((a) => a.isActive).toList()),
 );
 
 class AccountsNotifier extends AsyncNotifier<List<Account>> {

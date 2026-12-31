@@ -68,7 +68,7 @@ export class TypeOrmUserRepository implements IUserRepository {
       .where('user.isDeleted = :deleted', { deleted: false });
     if (search)
       query.andWhere('(user.fullName LIKE :search OR user.email LIKE :search)', {
-        search: `%${search.replace(/[\[\]%_]/g, (c) => `[${c}]`)}%`,
+        search: `%${search.replace(/[\u005B\u005D%_]/g, (c) => `[${c}]`)}%`,
       });
     const [rows, total] = await query
       .orderBy('user.createdAt', 'DESC')

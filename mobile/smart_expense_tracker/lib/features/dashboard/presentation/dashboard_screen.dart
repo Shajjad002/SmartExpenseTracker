@@ -593,4 +593,3 @@ class _RecentTransactionTile extends StatelessWidget {
     );
   }
 }
-
