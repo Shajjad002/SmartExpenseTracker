@@ -28,8 +28,11 @@ class _ReportsServer implements HttpClientAdapter {
       data = {
         'rows': [
           {
-            'period': '2026-02', 'currency': 'USD', 'income': '20.0000',
-            'expense': '5.0000', 'net': '15.0000',
+            'period': '2026-02',
+            'currency': 'USD',
+            'income': '20.0000',
+            'expense': '5.0000',
+            'net': '15.0000',
             'categories': [
               {'name': 'Food', 'type': 'Expense', 'amount': '5.0000'},
             ],
@@ -38,8 +41,14 @@ class _ReportsServer implements HttpClientAdapter {
       };
     } else if (options.method == 'GET') {
       data = [
-        {'id': '1', 'name': 'Reserve', 'currency': 'USD',
-          'target': '100', 'saved': '10', 'contributions': []},
+        {
+          'id': '1',
+          'name': 'Reserve',
+          'currency': 'USD',
+          'target': '100',
+          'saved': '10',
+          'contributions': []
+        },
       ];
     } else {
       data = <String, dynamic>{};
@@ -54,8 +63,10 @@ class _ReportsServer implements HttpClientAdapter {
 }
 
 Widget _app(_ReportsServer server, Widget screen) {
-  final dio = Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = server;
-  final client = ApiClient(storage: _Storage(), onSessionExpired: () {}, dio: dio);
+  final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+    ..httpClientAdapter = server;
+  final client =
+      ApiClient(storage: _Storage(), onSessionExpired: () {}, dio: dio);
   return ProviderScope(
     overrides: [apiClientProvider.overrideWithValue(client)],
     child: MaterialApp(home: screen),
@@ -63,7 +74,19 @@ Widget _app(_ReportsServer server, Widget screen) {
 }
 
 void main() {
-  testWidgets('reports display period totals and change grouping', (tester) async {
+  testWidgets(
+      'report controls meet accessibility target and labeling guidelines',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_ReportsServer(), const ReportsScreen()));
+    await tester.pumpAndSettle();
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
+  });
+
+  testWidgets('reports display period totals and change grouping',
+      (tester) async {
     final server = _ReportsServer();
     await tester.pumpWidget(_app(server, const ReportsScreen()));
     await tester.pumpAndSettle();
@@ -75,7 +98,8 @@ void main() {
     expect(server.requests.last.queryParameters['period'], 'year');
   });
 
-  testWidgets('goal contribution sends a retry reference and amount', (tester) async {
+  testWidgets('goal contribution sends a retry reference and amount',
+      (tester) async {
     final server = _ReportsServer();
     await tester.pumpWidget(_app(server, const GoalsScreen()));
     await tester.pumpAndSettle();

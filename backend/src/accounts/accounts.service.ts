@@ -79,8 +79,10 @@ export class AccountsService {
     }
     const openingBalance =
       dto.openingBalance !== undefined ? normalizeDecimal(dto.openingBalance) : undefined;
-    const currencyChanged = dto.currencyCode !== undefined && dto.currencyCode !== current.currencyCode;
-    const openingChanged = openingBalance !== undefined && openingBalance !== current.openingBalance;
+    const currencyChanged =
+      dto.currencyCode !== undefined && dto.currencyCode !== current.currencyCode;
+    const openingChanged =
+      openingBalance !== undefined && openingBalance !== current.openingBalance;
 
     // Changing currency or opening balance rewrites history, so it is only allowed while the
     // account has no transactions. (Sprint 4's posting code must re-check inside its DB transaction.)
@@ -145,7 +147,9 @@ export class AccountsService {
   /** Only credit cards can start in debt; everything else must start at zero or above. */
   private assertOpeningBalanceAllowed(accountType: string, openingBalance: string) {
     if (accountType !== 'CreditCard' && isNegative(openingBalance)) {
-      throw new BadRequestException('Only credit card accounts can have a negative opening balance.');
+      throw new BadRequestException(
+        'Only credit card accounts can have a negative opening balance.',
+      );
     }
   }
 

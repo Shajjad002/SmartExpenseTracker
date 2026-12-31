@@ -18,21 +18,34 @@ export class TypeOrmCategoryRepository implements ICategoryRepository {
   list(userId: string, opts: { type?: CategoryType; includeArchived: boolean }) {
     const qb = this.categories
       .createQueryBuilder('c')
-      .where(new Brackets((w) => w.where('c.userId = :userId', { userId }).orWhere('c.isSystem = 1')));
+      .where(
+        new Brackets((w) => w.where('c.userId = :userId', { userId }).orWhere('c.isSystem = 1')),
+      );
     if (opts.type) qb.andWhere('c.type = :type', { type: opts.type });
     if (!opts.includeArchived) qb.andWhere('c.isActive = 1');
-    return qb.orderBy('c.type', 'ASC').addOrderBy('c.isSystem', 'DESC').addOrderBy('c.name', 'ASC').getMany();
+    return qb
+      .orderBy('c.type', 'ASC')
+      .addOrderBy('c.isSystem', 'DESC')
+      .addOrderBy('c.name', 'ASC')
+      .getMany();
   }
 
   findVisible(userId: string, id: string) {
-    return this.categories.findOne({ where: [{ id, userId }, { id, userId: IsNull(), isSystem: true }] });
+    return this.categories.findOne({
+      where: [
+        { id, userId },
+        { id, userId: IsNull(), isSystem: true },
+      ],
+    });
   }
 
   async nameTaken(userId: string, type: CategoryType, name: string, excludeId?: string) {
     const qb = this.categories
       .createQueryBuilder('c')
       .where('c.type = :type AND c.name = :name', { type, name }) // default SQL Server collation is case-insensitive
-      .andWhere(new Brackets((w) => w.where('c.userId = :userId', { userId }).orWhere('c.isSystem = 1')));
+      .andWhere(
+        new Brackets((w) => w.where('c.userId = :userId', { userId }).orWhere('c.isSystem = 1')),
+      );
     if (excludeId) qb.andWhere('c.id <> :excludeId', { excludeId });
     return (await qb.getCount()) > 0;
   }
@@ -67,7 +80,9 @@ export class TypeOrmCategoryRepository implements ICategoryRepository {
         .delete()
         .from(CategoryEntity)
         .where('Id = :id AND UserId = :userId AND IsSystem = 0', { id, userId })
-        .andWhere('NOT EXISTS (SELECT 1 FROM Transactions WHERE UserId = :userId AND CategoryId = :id)')
+        .andWhere(
+          'NOT EXISTS (SELECT 1 FROM Transactions WHERE UserId = :userId AND CategoryId = :id)',
+        )
         .execute();
       return (result.affected ?? 0) > 0;
     } catch (e) {

@@ -12,7 +12,8 @@ abstract class CategoryRepository {
   });
 
   /// The type cannot be changed after creation.
-  Future<Category> update(String id, {String? name, String? icon, String? color});
+  Future<Category> update(String id,
+      {String? name, String? icon, String? color});
 
   Future<Category> archive(String id);
   Future<Category> restore(String id);

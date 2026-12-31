@@ -129,12 +129,20 @@ describe('Categories (HTTP, in-memory persistence)', () => {
 
     it('does not allow changing the type', async () => {
       const { body } = await create(alice, pets).expect(201);
-      await http().patch(`/api/v1/categories/${body.id}`).set(as(alice)).send({ type: 'Income' }).expect(400);
+      await http()
+        .patch(`/api/v1/categories/${body.id}`)
+        .set(as(alice))
+        .send({ type: 'Income' })
+        .expect(400);
     });
 
     it('rejects renaming onto a system category', async () => {
       const { body } = await create(alice, pets).expect(201);
-      await http().patch(`/api/v1/categories/${body.id}`).set(as(alice)).send({ name: 'Transport' }).expect(409);
+      await http()
+        .patch(`/api/v1/categories/${body.id}`)
+        .set(as(alice))
+        .send({ name: 'Transport' })
+        .expect(409);
     });
   });
 

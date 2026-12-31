@@ -228,9 +228,8 @@ class DashboardSummary {
       currencies: _maps(json['currencies'])
           .map(CurrencyTotals.fromJson)
           .toList(growable: false),
-      trend: _maps(json['trend'])
-          .map(TrendPoint.fromJson)
-          .toList(growable: false),
+      trend:
+          _maps(json['trend']).map(TrendPoint.fromJson).toList(growable: false),
       budgets: _maps(json['budgets'])
           .map(DashboardBudget.fromJson)
           .toList(growable: false),
@@ -241,7 +240,8 @@ class DashboardSummary {
   }
 
   /// Backwards-compatible fallback for server responses that only list accounts.
-  static List<CurrencyBalance> _deriveBalances(List<DashboardAccount> accounts) {
+  static List<CurrencyBalance> _deriveBalances(
+      List<DashboardAccount> accounts) {
     final totals = <String, int>{};
     for (final account in accounts) {
       totals.update(
@@ -274,7 +274,8 @@ class DashboardSummary {
   List<String> get activityCurrencies {
     final activeNow = [
       for (final totals in currencies)
-        if (totals.incomeMinor != 0 || totals.expenseMinor != 0) totals.currency,
+        if (totals.incomeMinor != 0 || totals.expenseMinor != 0)
+          totals.currency,
     ];
     final trendOnly = <String>{
       for (final point in trend)
@@ -285,7 +286,8 @@ class DashboardSummary {
 
   /// Currencies present in the six-month trend series.
   List<String> get trendCurrencies {
-    final values = trend.map((point) => point.currency).toSet().toList()..sort();
+    final values = trend.map((point) => point.currency).toSet().toList()
+      ..sort();
     return values;
   }
 

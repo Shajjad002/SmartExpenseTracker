@@ -135,7 +135,11 @@ class ErrorBanner extends StatelessWidget {
 
 /// Filled button that shows a spinner and ignores taps while busy.
 class BusyButton extends StatelessWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed, required this.busy});
+  const BusyButton(
+      {super.key,
+      required this.label,
+      required this.onPressed,
+      required this.busy});
 
   final String label;
   final VoidCallback onPressed;
@@ -146,7 +150,10 @@ class BusyButton extends StatelessWidget {
     return FilledButton(
       onPressed: busy ? null : onPressed,
       child: busy
-          ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
+          ? const SizedBox(
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(strokeWidth: 2))
           : Text(label),
     );
   }

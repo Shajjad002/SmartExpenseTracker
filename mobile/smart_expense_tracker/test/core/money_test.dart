@@ -11,7 +11,8 @@ void main() {
   });
 
   test('formats dates', () {
-    expect(formatDateTime(DateTime(2025, 4, 24, 14, 30)), 'Apr 24, 2025 • 2:30 PM');
+    expect(formatDateTime(DateTime(2025, 4, 24, 14, 30)),
+        'Apr 24, 2025 • 2:30 PM');
     expect(formatTime(DateTime(2025, 1, 1, 0, 5)), '12:05 AM');
   });
 

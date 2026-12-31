@@ -11,13 +11,14 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 
 /// System + custom categories (active and archived) of the signed-in user.
 final categoriesProvider =
-    AsyncNotifierProvider<CategoriesNotifier, List<Category>>(CategoriesNotifier.new);
+    AsyncNotifierProvider<CategoriesNotifier, List<Category>>(
+        CategoriesNotifier.new);
 
 /// Active categories of one type: what pickers (e.g. "add transaction") should offer.
-final activeCategoriesProvider = Provider.family<AsyncValue<List<Category>>, CategoryType>(
-  (ref, type) => ref
-      .watch(categoriesProvider)
-      .whenData((all) => all.where((c) => c.isActive && c.type == type).toList()),
+final activeCategoriesProvider =
+    Provider.family<AsyncValue<List<Category>>, CategoryType>(
+  (ref, type) => ref.watch(categoriesProvider).whenData(
+      (all) => all.where((c) => c.isActive && c.type == type).toList()),
 );
 
 class CategoriesNotifier extends AsyncNotifier<List<Category>> {
@@ -36,13 +37,16 @@ class CategoriesNotifier extends AsyncNotifier<List<Category>> {
     String? icon,
     String? color,
   }) async {
-    final created = await _repo.create(name: name, type: type, icon: icon, color: color);
+    final created =
+        await _repo.create(name: name, type: type, icon: icon, color: color);
     ref.invalidateSelf();
     return created;
   }
 
-  Future<Category> updateCategory(String id, {String? name, String? icon, String? color}) async {
-    final updated = await _repo.update(id, name: name, icon: icon, color: color);
+  Future<Category> updateCategory(String id,
+      {String? name, String? icon, String? color}) async {
+    final updated =
+        await _repo.update(id, name: name, icon: icon, color: color);
     ref.invalidateSelf();
     return updated;
   }

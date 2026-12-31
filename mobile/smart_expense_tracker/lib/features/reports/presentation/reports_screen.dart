@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,12 +35,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 
   Future<List<dynamic>> _load() async {
-    final response = await ref.read(apiClientProvider).dio
+    final response = await ref
+        .read(apiClientProvider)
+        .dio
         .get('/reports', queryParameters: _query);
     return List<dynamic>.from(response.data['rows'] as List);
   }
 
-  void _refresh() => setState(() => _report = _load());
+  void _refresh() => setState(() {
+        _report = _load();
+      });
 
   Future<void> _pick(bool start) async {
     final picked = await showDatePicker(
@@ -56,7 +58,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final to = start ? _to : picked;
     if (to.isBefore(from) || to.difference(from).inDays > 1830) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose an ordered range of at most 1831 days.')),
+        const SnackBar(
+            content: Text('Choose an ordered range of at most 1831 days.')),
       );
       return;
     }
@@ -71,16 +74,17 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     setState(() => _sharing = true);
     try {
       final response = await ref.read(apiClientProvider).dio.get<List<int>>(
-        '/reports/export',
-        queryParameters: _query,
-        options: Options(responseType: ResponseType.bytes),
-      );
+            '/reports/export',
+            queryParameters: _query,
+            options: Options(responseType: ResponseType.bytes),
+          );
       await const MethodChannel('expense_tracker/report_share')
           .invokeMethod<void>('shareCsv', Uint8List.fromList(response.data!));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not share the report. Please retry.')),
+          const SnackBar(
+              content: Text('Could not share the report. Please retry.')),
         );
       }
     } finally {
@@ -105,8 +109,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: Wrap(spacing: 8, children: [
-            OutlinedButton(onPressed: () => _pick(true), child: Text('From ${_date(_from)}')),
-            OutlinedButton(onPressed: () => _pick(false), child: Text('To ${_date(_to)}')),
+            OutlinedButton(
+                onPressed: () => _pick(true),
+                child: Text('From ${_date(_from)}')),
+            OutlinedButton(
+                onPressed: () => _pick(false), child: Text('To ${_date(_to)}')),
             DropdownButton<String>(
               value: _period,
               items: const [
@@ -125,27 +132,35 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             ),
           ]),
         ),
-        Expanded(child: FutureBuilder<List<dynamic>>(
+        Expanded(
+            child: FutureBuilder<List<dynamic>>(
           future: _report,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return Center(child: TextButton(onPressed: _refresh, child: const Text('Retry report')));
+              return Center(
+                  child: TextButton(
+                      onPressed: _refresh, child: const Text('Retry report')));
             }
             final rows = snapshot.data ?? [];
-            if (rows.isEmpty) return const Center(child: Text('No posted income or expenses in this range.'));
+            if (rows.isEmpty)
+              return const Center(
+                  child: Text('No posted income or expenses in this range.'));
             return ListView.builder(
               itemCount: rows.length,
               itemBuilder: (context, index) {
                 final row = Map<String, dynamic>.from(rows[index] as Map);
-                final categories = List<dynamic>.from(row['categories'] as List);
+                final categories =
+                    List<dynamic>.from(row['categories'] as List);
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   child: ExpansionTile(
                     title: Text('${row['period']} · ${row['currency']}'),
-                    subtitle: Text('Income ${row['income']}  Expense ${row['expense']}\nNet ${row['net']}'),
+                    subtitle: Text(
+                        'Income ${row['income']}  Expense ${row['expense']}\nNet ${row['net']}'),
                     children: [
                       for (final item in categories)
                         ListTile(

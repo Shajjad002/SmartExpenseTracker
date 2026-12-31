@@ -31,7 +31,8 @@ class Validators {
     return null;
   }
 
-  static String? Function(String?) confirmPassword(String Function() original) =>
+  static String? Function(String?) confirmPassword(
+          String Function() original) =>
       (value) => value == original() ? null : 'Passwords do not match';
 
   /// Optional amount with at most 2 decimals. Empty is allowed (treated as 0).
@@ -48,5 +49,7 @@ class Validators {
   }
 
   static String? maxLength(String? value, int max, String label) =>
-      (value != null && value.trim().length > max) ? '$label must be at most $max characters' : null;
+      (value != null && value.trim().length > max)
+          ? '$label must be at most $max characters'
+          : null;
 }
