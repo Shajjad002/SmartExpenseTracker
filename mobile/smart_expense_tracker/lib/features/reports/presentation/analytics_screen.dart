@@ -74,7 +74,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        const Align(alignment: Alignment.centerLeft, child: MonthPeriodSelector()),
+        const Align(
+            alignment: Alignment.centerLeft, child: MonthPeriodSelector()),
         const SizedBox(height: 10),
         if (!data.hasActivity || currency == null) ...[
           const SizedBox(height: 40),
@@ -114,7 +115,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             const SizedBox(height: 14),
           ],
           switch (_tab) {
-            _Tab.expenses => _breakdownTab(data, currency, month, income: false),
+            _Tab.expenses =>
+              _breakdownTab(data, currency, month, income: false),
             _Tab.income => _breakdownTab(data, currency, month, income: true),
             _Tab.comparison => _comparisonTab(data, currency, month),
           },
@@ -133,9 +135,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final items = income
         ? (totals?.incomes ?? const <CategoryBreakdown>[])
         : (totals?.expenses ?? const <CategoryBreakdown>[]);
-    final totalMinor = income
-        ? (totals?.incomeMinor ?? 0)
-        : (totals?.expenseMinor ?? 0);
+    final totalMinor =
+        income ? (totals?.incomeMinor ?? 0) : (totals?.expenseMinor ?? 0);
     final label = income ? 'income' : 'expenses';
 
     if (items.isEmpty) {
@@ -145,7 +146,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           EmptyView(
             icon: income ? Icons.savings_outlined : Icons.pie_chart_outline,
             title: 'No $label in ${monthLabel(month)}',
-            message: 'Only posted ${income ? 'income' : 'expense'} transactions are included.',
+            message:
+                'Only posted ${income ? 'income' : 'expense'} transactions are included.',
           ),
         ],
       );
@@ -210,7 +212,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     Expanded(
                       child: MetricFigure(
                         label: 'Expenses',
-                        value: formatAccountMoney(totals.expenseMinor, currency),
+                        value:
+                            formatAccountMoney(totals.expenseMinor, currency),
                         color: AppColors.expense,
                       ),
                     ),
@@ -286,7 +289,9 @@ class _Segments extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: tab == selected ? AppColors.primary : Colors.transparent,
+                    color: tab == selected
+                        ? AppColors.primary
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Text(

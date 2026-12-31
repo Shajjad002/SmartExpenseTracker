@@ -27,7 +27,8 @@ export function assertTransaction(
       }
       const [whole, fraction = ''] = dto.exchangeRate.split('.');
       const rateScaled = BigInt(whole + fraction.padEnd(8, '0'));
-      if (rateScaled <= 0n) throw new BadRequestException('exchangeRate must be greater than zero.');
+      if (rateScaled <= 0n)
+        throw new BadRequestException('exchangeRate must be greater than zero.');
       const expectedDestination =
         (toScaled(normalizeDecimal(dto.amount)) * rateScaled + 50_000_000n) / 100_000_000n;
       if (expectedDestination !== toScaled(normalizeDecimal(dto.destinationAmount))) {

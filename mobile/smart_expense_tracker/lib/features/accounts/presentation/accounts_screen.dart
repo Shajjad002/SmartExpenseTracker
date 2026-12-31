@@ -36,10 +36,12 @@ class AccountsScreen extends ConsumerWidget {
       body: accounts.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
-          message: e is AppException ? e.message : 'Could not load your accounts.',
+          message:
+              e is AppException ? e.message : 'Could not load your accounts.',
           onRetry: () => ref.invalidate(accountsProvider),
         ),
-        data: (all) => all.isEmpty ? const _EmptyAccounts() : _AccountsList(accounts: all),
+        data: (all) =>
+            all.isEmpty ? const _EmptyAccounts() : _AccountsList(accounts: all),
       ),
     );
   }
@@ -58,7 +60,8 @@ class _EmptyAccounts extends StatelessWidget {
               const EmptyView(
                 icon: Icons.account_balance_wallet_outlined,
                 title: 'No accounts yet',
-                message: 'Add your cash, bank or wallet accounts to start tracking.',
+                message:
+                    'Add your cash, bank or wallet accounts to start tracking.',
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -96,7 +99,8 @@ class _AccountsList extends ConsumerWidget {
           if (active.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('All accounts are archived.', style: TextStyle(color: AppColors.muted)),
+              child: Text('All accounts are archived.',
+                  style: TextStyle(color: AppColors.muted)),
             ),
           for (final a in active) ...[
             _AccountTile(a),
@@ -104,11 +108,13 @@ class _AccountsList extends ConsumerWidget {
           ],
           if (archived.isNotEmpty)
             Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              data:
+                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text('Archived (${archived.length})',
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: AppColors.muted)),
                 children: [
                   for (final a in archived) ...[
                     Opacity(opacity: 0.6, child: _AccountTile(a)),
@@ -133,7 +139,8 @@ class _TotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final byCurrency = <String, int>{};
     for (final a in active) {
-      byCurrency[a.currencyCode] = (byCurrency[a.currencyCode] ?? 0) + a.currentBalanceMinor;
+      byCurrency[a.currencyCode] =
+          (byCurrency[a.currencyCode] ?? 0) + a.currentBalanceMinor;
     }
     final currencies = byCurrency.keys.toList()..sort();
 
@@ -153,7 +160,11 @@ class _TotalsCard extends StatelessWidget {
           const Text('Total balance', style: TextStyle(color: Colors.white70)),
           const SizedBox(height: 6),
           if (currencies.isEmpty)
-            const Text('—', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+            const Text('—',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800)),
           for (final c in currencies)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
@@ -169,7 +180,8 @@ class _TotalsCard extends StatelessWidget {
           if (currencies.length > 1)
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Shown per currency', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              child: Text('Shown per currency',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
             ),
         ],
       ),
@@ -197,15 +209,19 @@ class _AccountTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(account.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(account.name,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text('${account.type.label} • ${account.currencyCode}',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      style: const TextStyle(
+                          color: AppColors.muted, fontSize: 13)),
                 ],
               ),
             ),
             Text(
-              formatAccountMoney(account.currentBalanceMinor, account.currencyCode),
+              formatAccountMoney(
+                  account.currentBalanceMinor, account.currencyCode),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,

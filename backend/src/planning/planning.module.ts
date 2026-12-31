@@ -46,7 +46,7 @@ function kindOf(value: string): PlanningKind {
 @ApiTags('Financial planning')
 @ApiBearerAuth()
 @Controller('planning')
-class PlanningController {
+export class PlanningController {
   constructor(
     @Inject(PLANNING_REPOSITORY) private readonly items: PlanningRepository,
     private readonly categories: CategoriesService,

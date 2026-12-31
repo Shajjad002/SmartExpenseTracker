@@ -58,9 +58,14 @@ export class InMemoryAccountRepository implements IAccountRepository {
 
   async update(userId: string, id: string, patch: AccountPatch, expectedRowVersion: number) {
     const r = this.rows.get(id);
-    if (!r || r.userId !== userId || r.isDeleted || r.rowVersion !== expectedRowVersion) return null;
+    if (!r || r.userId !== userId || r.isDeleted || r.rowVersion !== expectedRowVersion)
+      return null;
     if (patch.accountName) this.assertNameFree(userId, patch.accountName, id);
-    Object.assign(r, patch, { updatedAt: new Date(), updatedBy: userId, rowVersion: r.rowVersion + 1 });
+    Object.assign(r, patch, {
+      updatedAt: new Date(),
+      updatedBy: userId,
+      rowVersion: r.rowVersion + 1,
+    });
     return { ...r };
   }
 
@@ -74,7 +79,9 @@ export class InMemoryAccountRepository implements IAccountRepository {
       const mine = this.ledger.filter((l) => l.userId === userId && l.accountId === id);
       if (!mine.length) continue;
       const sum = (side: 'Credit' | 'Debit') =>
-        fromScaled(mine.filter((l) => l.side === side).reduce((n, l) => n + toScaled(l.amount), 0n));
+        fromScaled(
+          mine.filter((l) => l.side === side).reduce((n, l) => n + toScaled(l.amount), 0n),
+        );
       out.set(id, { credits: sum('Credit'), debits: sum('Debit') });
     }
     return out;
@@ -82,7 +89,8 @@ export class InMemoryAccountRepository implements IAccountRepository {
 
   async deleteIfUnused(userId: string, id: string) {
     const r = this.rows.get(id);
-    if (!r || r.userId !== userId || r.isDeleted || (await this.hasActivity(userId, id))) return false;
+    if (!r || r.userId !== userId || r.isDeleted || (await this.hasActivity(userId, id)))
+      return false;
     r.isDeleted = true;
     r.isActive = false;
     r.rowVersion += 1;
@@ -133,7 +141,12 @@ export class InMemoryCategoryRepository implements ICategoryRepository {
   async list(userId: string, opts: { type?: CategoryType; includeArchived: boolean }) {
     return this.visible(userId)
       .filter((r) => (!opts.type || r.type === opts.type) && (opts.includeArchived || r.isActive))
-      .sort((a, b) => a.type.localeCompare(b.type) || Number(b.isSystem) - Number(a.isSystem) || a.name.localeCompare(b.name))
+      .sort(
+        (a, b) =>
+          a.type.localeCompare(b.type) ||
+          Number(b.isSystem) - Number(a.isSystem) ||
+          a.name.localeCompare(b.name),
+      )
       .map((r) => ({ ...r }));
   }
 
@@ -143,7 +156,9 @@ export class InMemoryCategoryRepository implements ICategoryRepository {
   }
 
   async nameTaken(userId: string, type: CategoryType, name: string, excludeId?: string) {
-    return this.visible(userId).some((r) => r.type === type && r.id !== excludeId && same(r.name, name));
+    return this.visible(userId).some(
+      (r) => r.type === type && r.id !== excludeId && same(r.name, name),
+    );
   }
 
   async create(data: NewCategory) {

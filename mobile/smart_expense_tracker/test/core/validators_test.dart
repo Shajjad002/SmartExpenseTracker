@@ -31,10 +31,15 @@ void main() {
   });
 
   group('openingBalance', () {
-    test('is optional', () => expect(Validators.openingBalance('', allowNegative: false), isNull));
+    test(
+        'is optional',
+        () => expect(
+            Validators.openingBalance('', allowNegative: false), isNull));
     test('accepts up to 2 decimals', () {
-      expect(Validators.openingBalance('1500.50', allowNegative: false), isNull);
-      expect(Validators.openingBalance('1500.505', allowNegative: false), isNotNull);
+      expect(
+          Validators.openingBalance('1500.50', allowNegative: false), isNull);
+      expect(Validators.openingBalance('1500.505', allowNegative: false),
+          isNotNull);
       expect(Validators.openingBalance('abc', allowNegative: false), isNotNull);
     });
     test('negative only when allowed', () {

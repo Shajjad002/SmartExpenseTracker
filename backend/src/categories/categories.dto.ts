@@ -29,7 +29,10 @@ export class CreateCategoryDto {
   @IsIn(CATEGORY_TYPES)
   type: CategoryType;
 
-  @ApiPropertyOptional({ example: 'pets' }) @IsOptional() @Matches(ICON, { message: ICON_MSG }) icon?: string;
+  @ApiPropertyOptional({ example: 'pets' })
+  @IsOptional()
+  @Matches(ICON, { message: ICON_MSG })
+  icon?: string;
   @ApiPropertyOptional({ example: '#FF7043' })
   @IsOptional()
   @Matches(COLOR, { message: COLOR_MSG })

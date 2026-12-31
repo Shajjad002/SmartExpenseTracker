@@ -31,7 +31,8 @@ Future<Account?> showAccountPicker(
     );
 
 class _AccountPickerSheet extends ConsumerWidget {
-  const _AccountPickerSheet({this.selectedId, this.currencyCode, this.excludeId});
+  const _AccountPickerSheet(
+      {this.selectedId, this.currencyCode, this.excludeId});
 
   final String? selectedId;
   final String? currencyCode;
@@ -42,7 +43,8 @@ class _AccountPickerSheet extends ConsumerWidget {
     final accounts = ref.watch(activeAccountsProvider);
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
         child: accounts.when(
           loading: () => const SizedBox(height: 160, child: LoadingView()),
           error: (_, __) => const SizedBox(
@@ -52,7 +54,8 @@ class _AccountPickerSheet extends ConsumerWidget {
           data: (all) {
             final options = all
                 .where((a) =>
-                    (currencyCode == null || a.currencyCode == currencyCode) && a.id != excludeId)
+                    (currencyCode == null || a.currencyCode == currencyCode) &&
+                    a.id != excludeId)
                 .toList();
             if (options.isEmpty) {
               return Padding(
@@ -79,10 +82,13 @@ class _AccountPickerSheet extends ConsumerWidget {
                 for (final a in options)
                   ListTile(
                     leading: AccountAvatar(a.type, size: 40),
-                    title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(formatAccountMoney(a.currentBalanceMinor, a.currencyCode)),
+                    title: Text(a.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(formatAccountMoney(
+                        a.currentBalanceMinor, a.currencyCode)),
                     trailing: a.id == selectedId
-                        ? const Icon(Icons.check_circle, color: AppColors.primary)
+                        ? const Icon(Icons.check_circle,
+                            color: AppColors.primary)
                         : null,
                     onTap: () => Navigator.of(context).pop(a),
                   ),

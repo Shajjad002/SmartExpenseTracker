@@ -8,7 +8,8 @@ enum CategoryType {
   final String label;
 
   static CategoryType fromApi(String value) =>
-      CategoryType.values.firstWhere((t) => t.apiValue == value, orElse: () => CategoryType.expense);
+      CategoryType.values.firstWhere((t) => t.apiValue == value,
+          orElse: () => CategoryType.expense);
 }
 
 /// A category. System ones (defaults) are read-only; custom ones can be edited, archived or deleted.

@@ -21,7 +21,8 @@ class AccountRepositoryImpl implements AccountRepository {
     }
   }
 
-  Account _account(Response<Map<String, dynamic>> res) => Account.fromJson(res.data!);
+  Account _account(Response<Map<String, dynamic>> res) =>
+      Account.fromJson(res.data!);
 
   @override
   Future<List<Account>> list() => _guard(() async {
@@ -29,7 +30,9 @@ class AccountRepositoryImpl implements AccountRepository {
           '/accounts',
           queryParameters: {'includeArchived': true},
         );
-        return [for (final j in res.data!) Account.fromJson(j as Map<String, dynamic>)];
+        return [
+          for (final j in res.data!) Account.fromJson(j as Map<String, dynamic>)
+        ];
       });
 
   @override
@@ -39,7 +42,8 @@ class AccountRepositoryImpl implements AccountRepository {
     required String currencyCode,
     required int openingBalanceMinor,
   }) =>
-      _guard(() async => _account(await _dio.post<Map<String, dynamic>>('/accounts', data: {
+      _guard(() async =>
+          _account(await _dio.post<Map<String, dynamic>>('/accounts', data: {
             'accountName': name,
             'accountType': type.apiValue,
             'currencyCode': currencyCode,
@@ -55,21 +59,23 @@ class AccountRepositoryImpl implements AccountRepository {
     String? currencyCode,
     int? openingBalanceMinor,
   }) =>
-      _guard(() async => _account(await _dio.patch<Map<String, dynamic>>('/accounts/$id', data: {
+      _guard(() async => _account(
+              await _dio.patch<Map<String, dynamic>>('/accounts/$id', data: {
             'rowVersion': rowVersion,
             if (name != null) 'accountName': name,
             if (type != null) 'accountType': type.apiValue,
             if (currencyCode != null) 'currencyCode': currencyCode,
-            if (openingBalanceMinor != null) 'openingBalance': toApiDecimal(openingBalanceMinor),
+            if (openingBalanceMinor != null)
+              'openingBalance': toApiDecimal(openingBalanceMinor),
           })));
 
   @override
-  Future<Account> archive(String id) =>
-      _guard(() async => _account(await _dio.post<Map<String, dynamic>>('/accounts/$id/archive')));
+  Future<Account> archive(String id) => _guard(() async =>
+      _account(await _dio.post<Map<String, dynamic>>('/accounts/$id/archive')));
 
   @override
-  Future<Account> restore(String id) =>
-      _guard(() async => _account(await _dio.post<Map<String, dynamic>>('/accounts/$id/restore')));
+  Future<Account> restore(String id) => _guard(() async =>
+      _account(await _dio.post<Map<String, dynamic>>('/accounts/$id/restore')));
 
   @override
   Future<void> delete(String id) => _guard<void>(() async {

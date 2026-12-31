@@ -76,4 +76,7 @@ The API now provides admin-only `/api/v1/admin/dashboard/summary` and `/api/v1/a
 Production status and required external setup: [Production readiness](docs/Production-Readiness.md).
 
 ## Conventions
+
+Sprint 8 verification and beta preparation are documented in
+[the beta runbook](docs/Sprint-8-Beta-Runbook.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit `.env`, keystores, or Firebase config files.

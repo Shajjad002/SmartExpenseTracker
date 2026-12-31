@@ -1,0 +1,67 @@
+name: Beta candidate verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_api_base_url:
+        description: HTTPS staging API base URL ending in /api/v1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  staging-smoke:
+    runs-on: ubuntu-latest
+    env:
+      STAGING_API_BASE_URL: ${{ inputs.staging_api_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run test:smoke
+        working-directory: backend
+      - run: npm run smoke:staging
+        working-directory: backend
+
+  android-candidate:
+    needs: staging-smoke
+    runs-on: ubuntu-latest
+    env:
+      STAGING_API_BASE_URL: ${{ inputs.staging_api_base_url }}
+    defaults:
+      run:
+        working-directory: mobile/smart_expense_tracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Build internal Android candidate
+        run: flutter build apk --debug --dart-define="API_BASE_URL=$STAGING_API_BASE_URL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-internal-debug-candidate
+          path: mobile/smart_expense_tracker/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  ios-simulator-build:
+    needs: staging-smoke
+    runs-on: macos-latest
+    env:
+      STAGING_API_BASE_URL: ${{ inputs.staging_api_base_url }}
+    defaults:
+      run:
+        working-directory: mobile/smart_expense_tracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug --no-codesign --dart-define="API_BASE_URL=$STAGING_API_BASE_URL"

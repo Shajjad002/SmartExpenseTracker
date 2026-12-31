@@ -63,13 +63,16 @@ class ApiClient {
       // If another request already rotated the token since this one was sent, just retry with
       // the new token. Refreshing again with a rotated-out token would look like token reuse.
       final current = await _storage.readAccess();
-      final stale = current != null && req.headers['Authorization'] != 'Bearer $current';
+      final stale =
+          current != null && req.headers['Authorization'] != 'Bearer $current';
       final refreshed = stale ||
-          await (_refreshing ??= _refresh().whenComplete(() => _refreshing = null));
+          await (_refreshing ??=
+              _refresh().whenComplete(() => _refreshing = null));
       if (refreshed) {
         try {
           req.extra['retried'] = true;
-          req.headers['Authorization'] = 'Bearer ${await _storage.readAccess()}';
+          req.headers['Authorization'] =
+              'Bearer ${await _storage.readAccess()}';
           return handler.resolve(await dio.fetch<dynamic>(req));
         } on DioException catch (retryError) {
           return handler.next(retryError);

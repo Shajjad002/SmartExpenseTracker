@@ -24,6 +24,13 @@ import { MAIL_SERVICE } from '../src/mail/mail.service';
 import { UsersController } from '../src/users/users.controller';
 import { UsersService } from '../src/users/users.service';
 import { USER_REPOSITORY } from '../src/users/user.repository';
+import { PlanningController } from '../src/planning/planning.module';
+import { ReportsController } from '../src/planning/reports.controller';
+import { PLANNING_REPOSITORY } from '../src/planning/planning.repository';
+import { TRANSACTION_REPOSITORY } from '../src/transactions/transaction.repository';
+import type { TransactionEntity } from '../src/transactions/transaction.entity';
+import type { ListTransactionsQuery } from '../src/transactions/transactions.dto';
+import { InMemoryPlanningRepository } from './in-memory.planning.repository';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import {
@@ -60,6 +67,23 @@ export async function createTestApp() {
   const refresh = new InMemoryRefreshTokenRepository();
   const accounts = new InMemoryAccountRepository();
   const categories = new InMemoryCategoryRepository();
+  const planning = new InMemoryPlanningRepository();
+  const reportTransactions: TransactionEntity[] = [];
+  const reportRepository = {
+    async list(userId: string, query: ListTransactionsQuery) {
+      const start = new Date(query.from!);
+      const end = new Date(new Date(query.to!).getTime() + 86400000);
+      const rows = reportTransactions.filter(
+        (tx) => tx.userId === userId && tx.transactionDate >= start && tx.transactionDate < end,
+      );
+      return {
+        items: rows.slice((query.page - 1) * query.pageSize, query.page * query.pageSize),
+        page: query.page,
+        pageSize: query.pageSize,
+        total: rows.length,
+      };
+    },
+  };
   const moduleRef = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [testConfig] }),
@@ -73,6 +97,8 @@ export async function createTestApp() {
       HealthController,
       AccountsController,
       CategoriesController,
+      PlanningController,
+      ReportsController,
     ],
     providers: [
       AuthService,
@@ -87,6 +113,8 @@ export async function createTestApp() {
       { provide: USER_TOKEN_REPOSITORY, useValue: new InMemoryUserTokenRepository() },
       { provide: ACCOUNT_REPOSITORY, useValue: accounts },
       { provide: CATEGORY_REPOSITORY, useValue: categories },
+      { provide: PLANNING_REPOSITORY, useValue: planning },
+      { provide: TRANSACTION_REPOSITORY, useValue: reportRepository },
       { provide: MAIL_SERVICE, useValue: mail },
     ],
   })
@@ -97,5 +125,5 @@ export async function createTestApp() {
   const app: INestApplication = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
-  return { app, mail, users, refresh, accounts, categories };
+  return { app, mail, users, refresh, accounts, categories, planning, reportTransactions };
 }

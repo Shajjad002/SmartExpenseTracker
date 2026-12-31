@@ -32,7 +32,8 @@ class _CategoryPickerSheet extends ConsumerWidget {
     final categories = ref.watch(activeCategoriesProvider(type));
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
         child: categories.when(
           loading: () => const SizedBox(height: 160, child: LoadingView()),
           error: (_, __) => const SizedBox(
@@ -44,8 +45,10 @@ class _CategoryPickerSheet extends ConsumerWidget {
             children: [
               for (final c in options)
                 ListTile(
-                  leading: CategoryAvatar(icon: c.icon, color: c.color, size: 40),
-                  title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  leading:
+                      CategoryAvatar(icon: c.icon, color: c.color, size: 40),
+                  title: Text(c.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: c.id == selectedId
                       ? const Icon(Icons.check_circle, color: AppColors.primary)
                       : null,
@@ -57,7 +60,8 @@ class _CategoryPickerSheet extends ConsumerWidget {
                   child: Icon(Icons.add, color: AppColors.primary),
                 ),
                 title: Text('New ${type.label.toLowerCase()} category',
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.primary)),
                 onTap: () {
                   Navigator.of(context).pop();
                   context.push('/categories/new?type=${type.apiValue}');

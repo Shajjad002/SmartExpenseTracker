@@ -119,6 +119,9 @@ void main() {
     final repo = FakeCategoryRepository([]);
     await t.pumpWidget(
         _app(repo, const CategoryFormScreen(initialType: CategoryType.income)));
+    await t.scrollUntilVisible(find.text('Create category'), 400,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.text('Create category'));
     await t.pump();
     expect(find.text('Category name is required'), findsOneWidget);
@@ -126,6 +129,9 @@ void main() {
 
     await t.enterText(
         find.widgetWithText(TextFormField, 'Category name'), 'Freelance');
+    await t.scrollUntilVisible(find.text('Create category'), 400,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
     await t.tap(find.text('Create category'));
     await t.pumpAndSettle();
     expect(repo.created.single['name'], 'Freelance');

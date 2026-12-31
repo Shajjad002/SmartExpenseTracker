@@ -4,12 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { DuplicateNameError, isUniqueViolation } from '../common/persistence-errors';
 import { LedgerEntryEntity } from '../transactions/ledger-entry.entity';
 import { AccountEntity } from './account.entity';
-import {
-  AccountPatch,
-  IAccountRepository,
-  MovementTotals,
-  NewAccount,
-} from './account.repository';
+import { AccountPatch, IAccountRepository, MovementTotals, NewAccount } from './account.repository';
 
 @Injectable()
 export class TypeOrmAccountRepository implements IAccountRepository {
@@ -30,7 +25,9 @@ export class TypeOrmAccountRepository implements IAccountRepository {
 
   list(userId: string, opts: { includeArchived: boolean }) {
     return this.accounts.find({
-      where: opts.includeArchived ? { userId, isDeleted: false } : { userId, isDeleted: false, isActive: true },
+      where: opts.includeArchived
+        ? { userId, isDeleted: false }
+        : { userId, isDeleted: false, isActive: true },
       order: { accountName: 'ASC' },
     });
   }
@@ -44,24 +41,38 @@ export class TypeOrmAccountRepository implements IAccountRepository {
       return await this.dataSource.transaction('SERIALIZABLE', async (manager) => {
         // Posting locks this same account row before writing ledger entries. Locking here makes
         // the "no activity" check and a currency/opening-balance change mutually exclusive.
-        const account = await manager.getRepository(AccountEntity).createQueryBuilder('a')
+        const account = await manager
+          .getRepository(AccountEntity)
+          .createQueryBuilder('a')
           .setLock('pessimistic_write')
-          .where('a.id = :id AND a.userId = :userId AND a.isDeleted = 0 AND a.rowVersion = :expectedRowVersion',
-            { id, userId, expectedRowVersion }).getOne();
+          .where(
+            'a.id = :id AND a.userId = :userId AND a.isDeleted = 0 AND a.rowVersion = :expectedRowVersion',
+            { id, userId, expectedRowVersion },
+          )
+          .getOne();
         if (!account) return null;
         if (patch.currencyCode !== undefined || patch.openingBalance !== undefined) {
           const rows = await manager.query(
             `SELECT CASE WHEN EXISTS (SELECT 1 FROM LedgerEntries WHERE UserId = @0 AND AccountId = @1)
              OR EXISTS (SELECT 1 FROM Transactions WHERE UserId = @0 AND (AccountId = @1 OR DestinationAccountId = @1))
-             THEN 1 ELSE 0 END AS Used`, [userId, id]);
+             THEN 1 ELSE 0 END AS Used`,
+            [userId, id],
+          );
           if (Number(rows[0]?.Used) === 1) return null;
         }
         const result = await manager.getRepository(AccountEntity).update(
           { id, userId, isDeleted: false, rowVersion: expectedRowVersion },
-          { ...patch, updatedAt: new Date(), updatedBy: userId, rowVersion: () => 'RowVersion + 1' },
+          {
+            ...patch,
+            updatedAt: new Date(),
+            updatedBy: userId,
+            rowVersion: () => 'RowVersion + 1',
+          },
         );
         if (!result.affected) return null;
-        return manager.getRepository(AccountEntity).findOne({ where: { id, userId, isDeleted: false } });
+        return manager
+          .getRepository(AccountEntity)
+          .findOne({ where: { id, userId, isDeleted: false } });
       });
     } catch (e) {
       if (isUniqueViolation(e)) throw new DuplicateNameError();
@@ -117,8 +128,12 @@ export class TypeOrmAccountRepository implements IAccountRepository {
         rowVersion: () => 'RowVersion + 1',
       })
       .where('Id = :id AND UserId = :userId AND IsDeleted = 0', { id, userId })
-      .andWhere('NOT EXISTS (SELECT 1 FROM LedgerEntries WHERE UserId = :userId AND AccountId = :id)')
-      .andWhere('NOT EXISTS (SELECT 1 FROM Transactions WHERE UserId = :userId AND AccountId = :id)')
+      .andWhere(
+        'NOT EXISTS (SELECT 1 FROM LedgerEntries WHERE UserId = :userId AND AccountId = :id)',
+      )
+      .andWhere(
+        'NOT EXISTS (SELECT 1 FROM Transactions WHERE UserId = :userId AND AccountId = :id)',
+      )
       .andWhere(
         'NOT EXISTS (SELECT 1 FROM Transactions WHERE UserId = :userId AND DestinationAccountId = :id)',
       )
